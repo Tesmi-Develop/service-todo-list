@@ -1,0 +1,7 @@
+﻿services:
+  service_todo_list:
+    image: service_todo_list
+    build:
+      context: .
+      dockerfile: service_TODO_list/Dockerfile
+
