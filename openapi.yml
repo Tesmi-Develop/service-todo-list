@@ -1,0 +1,584 @@
+openapi: 3.0.3
+info:
+  title: Notes & Reminders Service API
+  description: REST API для сервиса заметок и напоминаний с поддержкой категорий, валидации и асинхронной обработки событий.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Локальный сервер разработки
+
+tags:
+  - name: Users
+    description: Управление пользователями
+  - name: Categories
+    description: Управление категориями заметок
+  - name: Notes
+    description: Операции с заметками (CRUD, поиск, фильтрация)
+  - name: Reminders
+    description: Управление напоминаниями для заметок
+  - name: System
+    description: Системные эндпоинты
+
+paths:
+  /health:
+    get:
+      tags:
+        - System
+      summary: Проверка состояния сервиса
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Сервис работает штатно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /users:
+    post:
+      tags:
+        - Users
+      summary: Регистрация нового пользователя
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Пользователь с таким email или username уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: Пользователь с таким email или username уже существует
+                code: CONFLICT
+
+  /categories:
+    get:
+      tags:
+        - Categories
+      summary: Получить список категорий пользователя
+      operationId: listCategories
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Идентификатор пользователя
+      responses:
+        '200':
+          description: Список категорий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Categories
+      summary: Создать новую категорию
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+      responses:
+        '201':
+          description: Категория создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notes:
+    get:
+      tags:
+        - Notes
+      summary: Получить список заметок с фильтрацией и пагинацией
+      operationId: listNotes
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Идентификатор владельца заметок
+        - name: category_id
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Фильтр по ID категории
+        - name: is_pinned
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Фильтр по закреплённым заметкам
+        - name: is_archived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Показывать ли архивные заметки
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Поиск по заголовку и содержимому заметки
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Список заметок
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NoteResponse'
+                  total:
+                    type: integer
+                    example: 42
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Notes
+      summary: Создать новую заметку
+      operationId: createNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteCreate'
+      responses:
+        '201':
+          description: Заметка успешно создана (отправляется событие note_created в Kafka)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notes/{note_id}:
+    parameters:
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор заметки
+
+    get:
+      tags:
+        - Notes
+      summary: Получить детальную информацию о заметке вместе с напоминаниями
+      operationId: getNoteById
+      responses:
+        '200':
+          description: Детальная информация о заметке
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteDetailResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags:
+        - Notes
+      summary: Частично обновить заметку
+      operationId: updateNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteUpdate'
+      responses:
+        '200':
+          description: Заметка обновлена (отправляется событие note_updated в Kafka)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Notes
+      summary: Удалить заметку
+      operationId: deleteNote
+      responses:
+        '204':
+          description: Заметка и связанные напоминания удалены (отправляется событие note_deleted в Kafka)
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notes/{note_id}/reminders:
+    parameters:
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор заметки
+
+    post:
+      tags:
+        - Reminders
+      summary: Создать напоминание для заметки
+      operationId: createReminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderCreate'
+      responses:
+        '201':
+          description: Напоминание запланировано (отправляется событие reminder_scheduled в Kafka)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /reminders/{reminder_id}/status:
+    parameters:
+      - name: reminder_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор напоминания
+
+    patch:
+      tags:
+        - Reminders
+      summary: Изменить статус напоминания
+      operationId: updateReminderStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderStatusUpdate'
+      responses:
+        '200':
+          description: Статус напоминания обновлён (отправляется событие reminder_status_changed в Kafka)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    UserCreate:
+      type: object
+      required:
+        - username
+        - email
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: ivan_ivanov
+        email:
+          type: string
+          format: email
+          example: ivan@example.com
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: ivan_ivanov
+        email:
+          type: string
+          format: email
+          example: ivan@example.com
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-05-10T12:00:00Z"
+
+    CategoryCreate:
+      type: object
+      required:
+        - user_id
+        - name
+      properties:
+        user_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Учёба
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          default: "#3B82F6"
+          example: "#3B82F6"
+
+    CategoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        user_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Учёба
+        color:
+          type: string
+          example: "#3B82F6"
+
+    NoteCreate:
+      type: object
+      required:
+        - user_id
+        - title
+        - content
+      properties:
+        user_id:
+          type: integer
+          example: 1
+        category_id:
+          type: integer
+          nullable: true
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Сдать курсовой проект
+        content:
+          type: string
+          minLength: 1
+          example: Подготовить Swagger-спецификацию, Docker Compose и настроить Kafka.
+        is_pinned:
+          type: boolean
+          default: false
+          example: true
+
+    NoteUpdate:
+      type: object
+      properties:
+        category_id:
+          type: integer
+          nullable: true
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Сдать проект до пятницы
+        content:
+          type: string
+          minLength: 1
+          example: Обновлённый текст заметки.
+        is_pinned:
+          type: boolean
+          example: false
+        is_archived:
+          type: boolean
+          example: true
+
+    NoteResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 101
+        user_id:
+          type: integer
+          example: 1
+        category_id:
+          type: integer
+          nullable: true
+          example: 10
+        title:
+          type: string
+          example: Сдать курсовой проект
+        content:
+          type: string
+          example: Подготовить Swagger-спецификацию, Docker Compose и настроить Kafka.
+        is_pinned:
+          type: boolean
+          example: true
+        is_archived:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-05-10T12:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-05-10T12:30:00Z"
+
+    NoteDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/NoteResponse'
+        - type: object
+          properties:
+            reminders:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReminderResponse'
+
+    ReminderCreate:
+      type: object
+      required:
+        - remind_at
+      properties:
+        remind_at:
+          type: string
+          format: date-time
+          description: Дата и время срабатывания напоминания (должно быть в будущем)
+          example: "2026-05-15T09:00:00Z"
+
+    ReminderStatusUpdate:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - sent
+            - completed
+            - cancelled
+          example: completed
+
+    ReminderResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 501
+        note_id:
+          type: integer
+          example: 101
+        remind_at:
+          type: string
+          format: date-time
+          example: "2026-05-15T09:00:00Z"
+        status:
+          type: string
+          enum:
+            - pending
+            - sent
+            - completed
+            - cancelled
+          example: pending
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-05-10T12:35:00Z"
+
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          example: Ошибка описания проблемы
+        code:
+          type: string
+          example: ERROR_CODE
+
+  responses:
+    BadRequest:
+      description: Некорректные входные данные или нарушение бизнес-правил
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            detail: Ошибка валидации входных данных
+            code: VALIDATION_ERROR
+
+    NotFound:
+      description: Запрашиваемый ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            detail: Запрашиваемый ресурс не найден
+            code: NOT_FOUND
