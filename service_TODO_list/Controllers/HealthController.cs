@@ -36,4 +36,3 @@ public sealed class HealthController(HealthCheckService healthCheckService) : Co
     }
 }
 
-public sealed record HealthResponse(string Status);
