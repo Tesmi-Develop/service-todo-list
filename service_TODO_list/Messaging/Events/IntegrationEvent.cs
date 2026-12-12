@@ -11,7 +11,7 @@ public abstract record IntegrationEvent(
     string CorrelationId,
     DateTime OccurredAtUtc)
 {
-    public string EventType { get; } = ResolveEventType(typeof(IntegrationEvent));
+    public string EventType => ResolveEventType(GetType());
 
     private protected IntegrationEvent(
         Type derivedType,
@@ -23,14 +23,14 @@ public abstract record IntegrationEvent(
         DateTime occurredAtUtc)
         : this(eventId, entityType, entityId, userId, correlationId, occurredAtUtc)
     {
-        EventType = ResolveEventType(derivedType);
+        _ = derivedType;
     }
 
     private static string ResolveEventType(Type type)
     {
         var attr = type.GetCustomAttribute<IntegrationEventTypeAttribute>(inherit: false);
         if (attr is null || string.IsNullOrWhiteSpace(attr.EventType))
-            throw new InvalidOperationException($"Type '{type.Name}' must define a non-empty [IntegrationEventType].");
+            return string.Empty;
 
         return attr.EventType;
     }

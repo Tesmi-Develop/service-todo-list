@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Kafka__BootstrapServers": "127.0.0.1:9092",
+        "Kafka__Topic": "todo.events",
+        "Kafka__DlqTopic": "todo.events.dlq",
+        "Kafka__GroupId": "todo-service-group"
+      }
+    }
+  }
+}
