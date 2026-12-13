@@ -878,7 +878,7 @@ components:
           type: string
           minLength: 3
           maxLength: 50
-          description: имя пользователя, уникально
+          description: имя пользователя
           example: ivan_ivanov
         email:
           type: string
@@ -903,7 +903,7 @@ components:
           type: string
           minLength: 3
           maxLength: 50
-          description: имя пользователя, уникально
+          description: имя пользователя
           example: ivan_ivanov
         email:
           type: string
