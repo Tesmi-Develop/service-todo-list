@@ -391,12 +391,6 @@ paths:
           description: фильтр по закреплённым заметкам
           schema:
             type: boolean
-        - name: isArchived
-          in: query
-          description: фильтр по архивным заметкам
-          schema:
-            type: boolean
-            default: false
         - name: q
           in: query
           description: подстрока заголовка или текста, без учёта регистра
@@ -963,19 +957,12 @@ components:
           maxLength: 50
           description: название категории
           example: Учёба
-        color:
-          type: string
-          pattern: '^#[0-9A-Fa-f]{6}$'
-          default: '#3B82F6'
-          description: HEX-цвет категории
-          example: '#3B82F6'
     Category:
       type: object
       required:
         - id
         - userId
         - name
-        - color
       properties:
         id:
           type: integer
@@ -992,12 +979,6 @@ components:
           maxLength: 50
           description: название категории
           example: Учёба
-        color:
-          type: string
-          pattern: '^#[0-9A-Fa-f]{6}$'
-          default: '#3B82F6'
-          description: HEX-цвет категории
-          example: '#3B82F6'
     CategoryPage:
       type: object
       required:
@@ -1055,11 +1036,6 @@ components:
           default: false
           description: закреплена ли заметка
           example: true
-        isArchived:
-          type: boolean
-          default: false
-          description: в архиве ли заметка
-          example: false
     NotePatch:
       type: object
       additionalProperties: false
@@ -1085,10 +1061,6 @@ components:
           type: boolean
           description: закреплена ли заметка
           example: false
-        isArchived:
-          type: boolean
-          description: в архиве ли заметка
-          example: true
     Note:
       type: object
       required:
@@ -1097,7 +1069,6 @@ components:
         - title
         - content
         - isPinned
-        - isArchived
         - createdAt
         - updatedAt
       properties:
@@ -1132,11 +1103,6 @@ components:
           default: false
           description: закреплена ли заметка
           example: true
-        isArchived:
-          type: boolean
-          default: false
-          description: в архиве ли заметка
-          example: false
         createdAt:
           type: string
           format: date-time
@@ -1155,7 +1121,6 @@ components:
         - title
         - content
         - isPinned
-        - isArchived
         - createdAt
         - updatedAt
         - reminders
@@ -1191,11 +1156,6 @@ components:
           default: false
           description: закреплена ли заметка
           example: true
-        isArchived:
-          type: boolean
-          default: false
-          description: в архиве ли заметка
-          example: false
         createdAt:
           type: string
           format: date-time
