@@ -29,7 +29,7 @@ public sealed class HealthController(HealthCheckService healthCheckService) : Co
         var error = new ApiErrorResponse(
             Status: StatusCodes.Status503ServiceUnavailable,
             Error: "Service Unavailable",
-            Message: "Один или несколько компонентов недоступны",
+            Message: "One or more services are unavailable",
             Fields: fields.Count > 0 ? fields : null);
 
         return StatusCode(StatusCodes.Status503ServiceUnavailable, error);
