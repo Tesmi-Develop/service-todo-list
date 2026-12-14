@@ -1,24 +1,62 @@
-﻿using System.Text.Json.Serialization;
-using service_TODO_list.Middleware;
+﻿using System.Reflection;
+using Confluent.Kafka;
+using service_TODO_list.Messaging.Kafka;
+using service_TODO_list.Messaging.Processing;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services
-    .AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
-        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-    });
+builder.Services.AddControllers();
 
-builder.Services.AddHealthChecks();
+builder.Services
+    .AddOptions<KafkaSettings>()
+    .Bind(builder.Configuration.GetSection(KafkaSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<IProducer<string, string>>(sp =>
+{
+    var settings = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<KafkaSettings>>().Value;
+    var config = new ProducerConfig
+    {
+        BootstrapServers = settings.BootstrapServers
+    };
+
+    return new ProducerBuilder<string, string>(config).Build();
+});
+
+builder.Services.AddSingleton<IEventPublisher, KafkaEventPublisher>();
+builder.Services.AddSingleton<IEventProcessor, AttributedEventProcessor>();
+
+RegisterEventHandlers(builder.Services, typeof(Program).Assembly);
+
+builder.Services.AddHostedService<KafkaTopicInitializer>();
+builder.Services.AddHostedService<KafkaEventConsumer>();
 
 var app = builder.Build();
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
-
+app.UseHttpsRedirection();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+return;
 
-public partial class Program;
+static void RegisterEventHandlers(IServiceCollection services, Assembly assembly)
+{
+    foreach (var handlerType in assembly.GetTypes())
+    {
+        if (handlerType.IsAbstract || handlerType.IsInterface)
+            continue;
+
+        if (handlerType.GetCustomAttribute<HandlesEventTypeAttribute>(inherit: false) is null)
+            continue;
+
+        var handlerInterface = handlerType.GetInterfaces()
+            .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>));
+
+        if (handlerInterface is not null)
+        {
+            services.AddScoped(handlerInterface, handlerType);
+        }
+    }
+}
