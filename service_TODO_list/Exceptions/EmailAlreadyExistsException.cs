@@ -5,4 +5,4 @@ public class EmailAlreadyExistsException(
     int statusCode,
     string error,
     IReadOnlyDictionary<string, string>? fields = null)
-    : AppException(message, statusCode, error, fields);Z
+    : AppException(message, statusCode, error, fields);
