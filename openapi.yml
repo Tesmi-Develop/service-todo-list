@@ -18,6 +18,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+        '503':
+          description: один или несколько сервисов недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 503
+                error: Service Unavailable
+                message: One or more services are unavailable
+                fields:
+                  postgres: Connection timeout after 5s
   /users:
     post:
       summary: 'Создать: пользователь'
@@ -50,7 +62,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -63,7 +75,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: Запись с таким значением уже существует
+                message: A record with this value already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -73,7 +85,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
   /users/{id}:
     parameters:
       - name: id
@@ -103,7 +115,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
   /categories:
     get:
       summary: 'Категории: страница'
@@ -160,7 +172,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -195,7 +207,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -208,7 +220,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '409':
           description: нарушена уникальность
           content:
@@ -218,7 +230,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: Запись с таким значением уже существует
+                message: A record with this value already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -228,7 +240,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
   /categories/{id}:
     parameters:
       - name: id
@@ -258,7 +270,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
     put:
       summary: 'Заменить: категория'
       tags:
@@ -285,7 +297,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -298,7 +310,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '409':
           description: нарушена уникальность
           content:
@@ -308,7 +320,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: Запись с таким значением уже существует
+                message: A record with this value already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -318,7 +330,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
     delete:
       summary: 'Удалить: категория'
       tags:
@@ -335,17 +347,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
-        '409':
-          description: к категории привязаны заметки
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                status: 409
-                error: Conflict
-                message: Нельзя удалить категорию, к которой привязаны заметки
+                message: Record not found
   /notes:
     get:
       summary: 'Заметки: страница'
@@ -413,7 +415,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -448,7 +450,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -461,7 +463,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -471,7 +473,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
   /notes/{id}:
     parameters:
       - name: id
@@ -501,7 +503,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
     put:
       summary: 'Заменить: заметка'
       tags:
@@ -528,7 +530,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -541,7 +543,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -551,7 +553,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
     patch:
       summary: 'Изменить: заметка'
       tags:
@@ -578,7 +580,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -591,7 +593,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -601,7 +603,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
     delete:
       summary: 'Удалить: заметка'
       tags:
@@ -618,7 +620,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
   /notes/{id}/reminders:
     parameters:
       - name: id
@@ -674,7 +676,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
     post:
       summary: 'Создать: напоминание'
       tags:
@@ -706,10 +708,10 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  email: invalid email format
+                  title: field is required and must not be empty
         '404':
           description: нет записи
           content:
@@ -719,7 +721,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -729,7 +731,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
   /reminders/{id}:
     parameters:
       - name: id
@@ -759,7 +761,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
     delete:
       summary: 'Удалить: напоминание'
       tags:
@@ -776,7 +778,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
   /reminders/{id}/status:
     parameters:
       - name: id
@@ -812,7 +814,7 @@ paths:
               example:
                 status: 400
                 error: Bad Request
-                message: Проверьте поля запроса
+                message: Check request fields
                 fields:
                   email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
@@ -825,7 +827,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Запись не найдена
+                message: Record not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -835,7 +837,7 @@ paths:
               example:
                 status: 415
                 error: Unsupported Media Type
-                message: Ожидается Content-Type application/json
+                message: Expected Content-Type application/json
 components:
   schemas:
     Error:
@@ -853,7 +855,7 @@ components:
           example: Bad Request
         message:
           type: string
-          example: Проверьте поля запроса
+          example: Check request fields
         fields:
           type: object
           additionalProperties:
