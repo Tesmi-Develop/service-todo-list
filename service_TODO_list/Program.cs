@@ -1,11 +1,19 @@
 ﻿using System.Reflection;
 using Confluent.Kafka;
+using Microsoft.EntityFrameworkCore;
+using service_TODO_list.Data;
 using service_TODO_list.Messaging.Kafka;
 using service_TODO_list.Messaging.Processing;
+using service_TODO_list.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<UserService>();
 
 builder.Services
     .AddOptions<KafkaSettings>()
@@ -33,6 +41,13 @@ builder.Services.AddHostedService<KafkaTopicInitializer>();
 builder.Services.AddHostedService<KafkaEventConsumer>();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 app.UseHttpsRedirection();
 app.UseAuthorization();
