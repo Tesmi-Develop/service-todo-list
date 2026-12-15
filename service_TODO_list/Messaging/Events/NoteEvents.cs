@@ -1,6 +1,6 @@
-using service_TODO_list.Messaging.Attributes;
+using service_TODO_list.Messaging.Events.Attributes;
 
-namespace service_TODO_list.Messaging;
+namespace service_TODO_list.Messaging.Events;
 
 [IntegrationEventType("note_created")]
 public sealed record NoteCreatedEvent(

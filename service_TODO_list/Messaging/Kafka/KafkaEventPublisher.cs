@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
+using service_TODO_list.Messaging.Events;
 
 namespace service_TODO_list.Messaging.Kafka;
 

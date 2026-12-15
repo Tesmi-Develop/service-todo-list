@@ -1,4 +1,6 @@
-namespace service_TODO_list.Messaging.Processing;
+using service_TODO_list.Messaging.Events;
+
+namespace service_TODO_list.Messaging.Processing.Handlers;
 
 [HandlesEventType("user_registered")]
 public sealed class UserRegisteredEventHandler(

@@ -4,7 +4,8 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
-using service_TODO_list.Messaging.Attributes;
+using service_TODO_list.Messaging.Events;
+using service_TODO_list.Messaging.Events.Attributes;
 
 namespace service_TODO_list.Messaging.Kafka;
 
