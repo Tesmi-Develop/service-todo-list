@@ -1,3 +1,5 @@
+using service_TODO_list.Messaging.Events;
+
 namespace service_TODO_list.Messaging.Kafka;
 
 public interface IEventPublisher

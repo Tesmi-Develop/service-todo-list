@@ -1,7 +1,7 @@
 using System.Reflection;
-using service_TODO_list.Messaging.Attributes;
+using service_TODO_list.Messaging.Events.Attributes;
 
-namespace service_TODO_list.Messaging;
+namespace service_TODO_list.Messaging.Events;
 
 public abstract record IntegrationEvent(
     Guid EventId,

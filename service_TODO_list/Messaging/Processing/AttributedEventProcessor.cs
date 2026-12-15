@@ -1,7 +1,9 @@
 using System.Collections.Frozen;
 using System.Linq.Expressions;
 using System.Reflection;
+using service_TODO_list.Messaging.Events;
 using service_TODO_list.Messaging.Kafka;
+using service_TODO_list.Messaging.Processing.Handlers;
 
 namespace service_TODO_list.Messaging.Processing;
 

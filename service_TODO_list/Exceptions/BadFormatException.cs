@@ -1,11 +1,17 @@
 namespace service_TODO_list.Exceptions;
 
-public class BadFormatException(IReadOnlyDictionary<string, string[]> fields)
-    : AppException(
-        "Check request fields",
-        StatusCodes.Status400BadRequest,
-        "Bad Request")
+public class BadFormatException: AppException
 {
+    public IReadOnlyDictionary<string, string[]> Fields { get; }
+    
+    public BadFormatException(IReadOnlyDictionary<string, string[]> fields)
+        : base("Check request fields",
+            StatusCodes.Status400BadRequest,
+            "Bad Request")
+    {
+        Fields = fields;
+    }
+    
     public BadFormatException(IReadOnlyDictionary<string, string> fields)
         : this(
             fields.ToDictionary(
@@ -14,6 +20,4 @@ public class BadFormatException(IReadOnlyDictionary<string, string[]> fields)
             )
     {
     }
-
-    public IReadOnlyDictionary<string, string[]> Fields { get; } = fields;
 }

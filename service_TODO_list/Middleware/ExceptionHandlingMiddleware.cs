@@ -1,4 +1,5 @@
 using service_TODO_list.Contracts;
+using service_TODO_list.Contracts.Responses;
 using service_TODO_list.Exceptions;
 
 namespace service_TODO_list.Middleware;
@@ -37,7 +38,7 @@ public sealed class ExceptionHandlingMiddleware(
         string message,
         IReadOnlyDictionary<string, string[]> fields)
     {
-        var body = new BadFormatResponse(status, error, message, fields);
+        var body = new ApiErrorResponse(status, error, message, fields);
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/json";
         return context.Response.WriteAsJsonAsync(body, context.RequestAborted);
