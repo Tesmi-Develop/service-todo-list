@@ -3,9 +3,11 @@ using Confluent.Kafka;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using service_TODO_list.Contracts;
+using service_TODO_list.Contracts.Responses;
 using service_TODO_list.Data;
 using service_TODO_list.Messaging.Kafka;
 using service_TODO_list.Messaging.Processing;
+using service_TODO_list.Messaging.Processing.Handlers;
 using service_TODO_list.Middleware;
 using service_TODO_list.Services;
 
@@ -24,12 +26,7 @@ builder.Services.AddControllers()
                         .Select(error => error.ErrorMessage)
                         .ToArray());
 
-            var payload = new BadFormatResponse(
-                Status: StatusCodes.Status400BadRequest,
-                Error: "Bad Request",
-                Message: "Check request fields",
-                Fields: fields
-            );
+            var payload = ApiErrorResponse.BadFormat(fields);
 
             return new BadRequestObjectResult(payload);
         };
