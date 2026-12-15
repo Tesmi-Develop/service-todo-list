@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Text.Json;
 using Confluent.Kafka;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,19 +19,59 @@ builder.Services.AddControllers()
     {
         options.InvalidModelStateResponseFactory = context =>
         {
+            var rootParameterNames = context.ActionDescriptor.Parameters
+                .Select(p => p.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var hasNestedPropertyErrors = context.ModelState.Keys
+                .Any(k => !string.IsNullOrWhiteSpace(k) && !rootParameterNames.Contains(k));
+
             var fields = context.ModelState
                 .Where(entry => entry.Value?.Errors.Count > 0)
+                .Where(entry => !(hasNestedPropertyErrors && rootParameterNames.Contains(entry.Key)))
                 .ToDictionary(
-                    entry => entry.Key,
+                    entry => NormalizeFieldName(entry.Key),
                     entry => entry.Value!.Errors
-                        .Select(error => error.ErrorMessage)
+                        .Select(error => NormalizeErrorMessage(error.ErrorMessage))
+                        .Distinct()
                         .ToArray());
 
             var payload = ApiErrorResponse.BadFormat(fields);
-
             return new BadRequestObjectResult(payload);
         };
     });
+
+static bool IsRootParameterKey(string key, ActionContext context)
+{
+    return context.ActionDescriptor.Parameters.Any(p =>
+        string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
+}
+
+static string NormalizeFieldName(string key)
+{
+    var trimmed = key.TrimStart('$', '.');
+    var lastSegment = trimmed.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? key;
+
+    return string.IsNullOrEmpty(lastSegment)
+        ? lastSegment
+        : char.ToLowerInvariant(lastSegment[0]) + lastSegment[1..];
+}
+
+static string NormalizeErrorMessage(string errorMessage)
+{
+    var pathIndex = errorMessage.IndexOf(" Path:", StringComparison.Ordinal);
+    if (pathIndex >= 0)
+    {
+        errorMessage = errorMessage[..pathIndex];
+    }
+
+    if (errorMessage.StartsWith("The JSON value could not be converted", StringComparison.Ordinal))
+    {
+        return "Invalid value format";
+    }
+
+    return errorMessage;
+}
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
