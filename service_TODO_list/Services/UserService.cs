@@ -52,10 +52,6 @@ public class UserService(AppDbContext context)
         new EmailAlreadyExistsException(
             "Email already exists",
             StatusCodes.Status409Conflict,
-            "Email Taken",
-            new Dictionary<string, string>
-            {
-                ["email"] = "Email is already taken",
-            }
+            "Conflict"
         );
 }

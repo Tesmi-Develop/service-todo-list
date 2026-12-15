@@ -26,12 +26,7 @@ public sealed class HealthController(HealthCheckService healthCheckService) : Co
                 entry => entry.Key,
                 entry => entry.Value.Description ?? entry.Value.Exception?.Message ?? "Check failed");
 
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status503ServiceUnavailable,
-            Error: "Service Unavailable",
-            Message: "One or more services are unavailable",
-            Fields: fields.Count > 0 ? fields : null);
-
+        var error = new ServiceUnavailableResponse(fields.Count > 0 ? fields : null);
         return StatusCode(StatusCodes.Status503ServiceUnavailable, error);
     }
 }

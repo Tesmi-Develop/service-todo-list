@@ -75,7 +75,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: A record with this value already exists
+                message: Email already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:

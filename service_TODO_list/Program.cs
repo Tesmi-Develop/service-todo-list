@@ -1,14 +1,39 @@
 ﻿using System.Reflection;
 using Confluent.Kafka;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using service_TODO_list.Contracts;
 using service_TODO_list.Data;
 using service_TODO_list.Messaging.Kafka;
 using service_TODO_list.Messaging.Processing;
+using service_TODO_list.Middleware;
 using service_TODO_list.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var fields = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value!.Errors
+                        .Select(error => error.ErrorMessage)
+                        .ToArray());
+
+            var payload = new BadFormatResponse(
+                Status: StatusCodes.Status400BadRequest,
+                Error: "Bad Request",
+                Message: "Check request fields",
+                Fields: fields
+            );
+
+            return new BadRequestObjectResult(payload);
+        };
+    });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -41,6 +66,7 @@ builder.Services.AddHostedService<KafkaTopicInitializer>();
 builder.Services.AddHostedService<KafkaEventConsumer>();
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
