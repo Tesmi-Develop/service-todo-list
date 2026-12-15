@@ -3,6 +3,8 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.OpenApi;
+using Xunit;
+using Xunit.Abstractions;
 
 namespace service_TODO_list.Tests;
 
@@ -21,7 +23,9 @@ public sealed record EndpointInvalidJsonCase(
 }
 
 [Collection(nameof(IntegrationTestCollection))]
-public sealed class InvalidJsonEndpointTests(IntegrationTestFixture fixture)
+public sealed class InvalidJsonEndpointTests(
+    IntegrationTestFixture fixture,
+    ITestOutputHelper output)
 {
     private const string OpenApiSpecFileName = "openapi.yml";
 
@@ -85,8 +89,44 @@ public sealed class InvalidJsonEndpointTests(IntegrationTestFixture fixture)
         };
 
         using var response = await client.SendAsync(request);
+        var responseBody = await response.Content.ReadAsStringAsync();
+        var diagnostics = FormatExchangeDiagnostics(testCase, request, response, responseBody);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        output.WriteLine(diagnostics);
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.BadRequest,
+            $"Expected status 400 (BadRequest), but got {(int)response.StatusCode} ({response.StatusCode}).{Environment.NewLine}{diagnostics}");
+    }
+
+    private static string FormatExchangeDiagnostics(
+        EndpointInvalidJsonCase testCase,
+        HttpRequestMessage request,
+        HttpResponseMessage response,
+        string responseBody)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("--- REQUEST ---");
+        sb.AppendLine($"{request.Method} {request.RequestUri}");
+
+        if (request.Content is not null)
+        {
+            sb.AppendLine($"Content-Type: {request.Content.Headers.ContentType}");
+            sb.AppendLine("Body:");
+            sb.AppendLine(testCase.RawJson);
+        }
+        else
+        {
+            sb.AppendLine("Body: <none>");
+        }
+
+        sb.AppendLine("--- RESPONSE ---");
+        sb.AppendLine($"Status: {(int)response.StatusCode} ({response.StatusCode})");
+        sb.AppendLine($"Content-Type: {response.Content.Headers.ContentType}");
+        sb.AppendLine("Body:");
+        sb.AppendLine(string.IsNullOrEmpty(responseBody) ? "<empty>" : responseBody);
+
+        return sb.ToString().TrimEnd();
     }
 
     private static IEnumerable<(string FieldName, string WrongJson)> BuildWrongFieldTypePayloads(IOpenApiSchema? schema)
