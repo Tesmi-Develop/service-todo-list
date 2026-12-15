@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Confluent.Kafka;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,14 @@ using service_TODO_list.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = false;
+        options.JsonSerializerOptions.AllowTrailingCommas = false;
+        options.JsonSerializerOptions.ReadCommentHandling = JsonCommentHandling.Disallow;
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
@@ -23,12 +32,25 @@ builder.Services.AddControllers()
                 .Select(p => p.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var hasNestedPropertyErrors = context.ModelState.Keys
-                .Any(k => !string.IsNullOrWhiteSpace(k) && !rootParameterNames.Contains(k));
+            var hasEmptyBodyError = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .Any(entry =>
+                    string.IsNullOrWhiteSpace(entry.Key) ||
+                    string.Equals(entry.Key, "body", StringComparison.OrdinalIgnoreCase) ||
+                    entry.Value!.Errors.Any(e => e.ErrorMessage.Contains("non-empty request body", StringComparison.OrdinalIgnoreCase)));
+
+            var hasPropertyErrors = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .Any(entry =>
+                    !string.IsNullOrWhiteSpace(entry.Key) &&
+                    !string.Equals(entry.Key, "body", StringComparison.OrdinalIgnoreCase) &&
+                    !rootParameterNames.Contains(entry.Key));
+
+            var shouldDropRootParameter = hasEmptyBodyError || hasPropertyErrors;
 
             var fields = context.ModelState
                 .Where(entry => entry.Value?.Errors.Count > 0)
-                .Where(entry => !(hasNestedPropertyErrors && rootParameterNames.Contains(entry.Key)))
+                .Where(entry => !(shouldDropRootParameter && rootParameterNames.Contains(entry.Key)))
                 .ToDictionary(
                     entry => NormalizeFieldName(entry.Key),
                     entry => entry.Value!.Errors
@@ -40,38 +62,6 @@ builder.Services.AddControllers()
             return new BadRequestObjectResult(payload);
         };
     });
-
-static bool IsRootParameterKey(string key, ActionContext context)
-{
-    return context.ActionDescriptor.Parameters.Any(p =>
-        string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase));
-}
-
-static string NormalizeFieldName(string key)
-{
-    var trimmed = key.TrimStart('$', '.');
-    var lastSegment = trimmed.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? key;
-
-    return string.IsNullOrEmpty(lastSegment)
-        ? lastSegment
-        : char.ToLowerInvariant(lastSegment[0]) + lastSegment[1..];
-}
-
-static string NormalizeErrorMessage(string errorMessage)
-{
-    var pathIndex = errorMessage.IndexOf(" Path:", StringComparison.Ordinal);
-    if (pathIndex >= 0)
-    {
-        errorMessage = errorMessage[..pathIndex];
-    }
-
-    if (errorMessage.StartsWith("The JSON value could not be converted", StringComparison.Ordinal))
-    {
-        return "Invalid value format";
-    }
-
-    return errorMessage;
-}
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -119,6 +109,38 @@ app.MapControllers();
 
 app.Run();
 return;
+
+static string NormalizeFieldName(string key)
+{
+    if (string.IsNullOrWhiteSpace(key) || key == "$")
+        return "body";
+
+    var trimmed = key.TrimStart('$', '.');
+    var lastSegment = trimmed.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? key;
+
+    return string.IsNullOrEmpty(lastSegment)
+        ? "body"
+        : char.ToLowerInvariant(lastSegment[0]) + lastSegment[1..];
+}
+
+static string NormalizeErrorMessage(string errorMessage)
+{
+    var pathIndex = errorMessage.IndexOf(" Path:", StringComparison.Ordinal);
+    if (pathIndex >= 0)
+        errorMessage = errorMessage[..pathIndex];
+    
+    if (errorMessage.StartsWith("The JSON property ", StringComparison.Ordinal) &&
+        errorMessage.Contains("could not be mapped to any .NET member", StringComparison.Ordinal))
+        return "Unknown field";
+    
+    if (errorMessage.Contains("trailing comma", StringComparison.OrdinalIgnoreCase))
+        return "Trailing comma is not allowed";
+
+    if (errorMessage.StartsWith("The JSON value could not be converted", StringComparison.Ordinal))
+        return "Invalid value format";
+
+    return errorMessage;
+}
 
 static void RegisterEventHandlers(IServiceCollection services, Assembly assembly)
 {
