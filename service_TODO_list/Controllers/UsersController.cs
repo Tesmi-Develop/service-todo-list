@@ -39,7 +39,7 @@ public sealed class UsersController(UserService userService) : ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> Add(
-        [FromQuery] UserInputDto userInputDto,
+        [FromBody] UserInputDto userInputDto,
         CancellationToken cancellationToken)
     {
         userInputDto = new UserInputDto(
