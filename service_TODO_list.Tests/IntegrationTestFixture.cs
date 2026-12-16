@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using service_TODO_list.Data;
 using service_TODO_list.Messaging.Kafka;
 using Testcontainers.PostgreSql;
@@ -128,6 +129,13 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
                            """;
 
         await dbContext.Database.ExecuteSqlRawAsync(sql);
+    }
+    
+    public async Task<NpgsqlConnection> CreateConnectionAsync(CancellationToken cancellationToken = default)
+    {
+        var connection = new NpgsqlConnection(_postgresContainer.GetConnectionString());
+        await connection.OpenAsync(cancellationToken);
+        return connection;
     }
     
     public async Task DisposeAsync()
