@@ -38,6 +38,10 @@ public sealed class UsersController(UserService userService) : ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> Add(UserInputDto userInputDto, CancellationToken cancellationToken)
     {
+        userInputDto = new UserInputDto(
+            Username: userInputDto.Username.Trim(), 
+            Email: userInputDto.Email.Trim()
+            );
         var userDto = await userService.AddUser(userInputDto, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, userDto);
     }
