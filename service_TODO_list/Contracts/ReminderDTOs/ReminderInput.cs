@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace service_TODO_list.Contracts.ReminderDTOs;
 
-public record ReminderInputDto(
+public record ReminderInput(
     [Required]
     DateTimeOffset RemindAt
 );

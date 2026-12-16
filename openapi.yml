@@ -7,7 +7,6 @@ servers:
   - url: http://localhost:8080
 paths:
   /health:
-    x-manual-test: true
     get:
       summary: Сервис жив
       tags:
@@ -19,8 +18,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
-              example:
-                status: UP
         '503':
           description: один или несколько сервисов недоступны
           content:
@@ -44,35 +41,13 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserInput'
-            examples:
-              valid_201:
-                summary: Валидный запрос для создания пользователя (201)
-                value:
-                  username: new_user_201
-                  email: new_user_201@example.ru
-              invalid_400:
-                summary: Невалидный email для проверки 400
-                value:
-                  username: u
-                  email: not-an-email
-              conflict_409:
-                summary: Существующий email для проверки 409
-                value:
-                  username: existing_user
-                  email: existing@example.ru
       responses:
         '201':
-          x-manual-test: true
           description: создано
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-              example:
-                id: 1
-                username: new_user_201
-                email: new_user_201@example.ru
-                createdAt: '2026-12-15T12:00:00Z'
           headers:
             Location:
               description: /users/<id> созданной записи
@@ -90,8 +65,8 @@ paths:
                 message: Check request fields
                 fields:
                   email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '409':
-          x-manual-test: true
           description: нарушена уникальность
           content:
             application/json:
@@ -120,26 +95,18 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 1
     get:
       summary: Пользователь по id
       tags:
         - User
       responses:
         '200':
-          x-manual-test: true
           description: найдено
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-              example:
-                id: 1
-                username: existing_user
-                email: existing@example.ru
-                createdAt: '2026-12-15T12:00:00Z'
         '404':
-          x-manual-test: true
           description: нет записи
           content:
             application/json:
@@ -161,7 +128,6 @@ paths:
             type: integer
             minimum: 0
             default: 0
-            example: 0
           description: номер страницы с нуля
         - name: size
           in: query
@@ -170,7 +136,6 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
-            example: 20
           description: размер страницы
         - name: sort
           in: query
@@ -179,37 +144,25 @@ paths:
             type: string
             default: id,asc
             pattern: '^(id|name),(asc|desc)$'
-            example: id,asc
         - name: userId
           in: query
           description: владелец категорий
           schema:
             type: integer
             format: int64
-            example: 1
         - name: q
           in: query
           description: подстрока названия, без учёта регистра
           schema:
             type: string
             maxLength: 100
-            example: Учёба
       responses:
         '200':
-          x-manual-test: true
           description: страница
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryPage'
-              example:
-                items:
-                  - id: 10
-                    userId: 1
-                    name: Учёба
-                page: 0
-                size: 20
-                total: 1
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -221,9 +174,9 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  size: размер страницы должен быть от 1 до 100
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
     post:
-      x-manual-test: true
       summary: 'Создать: категория'
       tags:
         - Category
@@ -233,27 +186,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryInput'
-            examples:
-              valid_201:
-                summary: Валидная категория (201)
-                value:
-                  userId: 1
-                  name: Новая категория
-              invalid_400:
-                summary: Пустое имя категории (400)
-                value:
-                  userId: 1
-                  name: ''
-              not_found_404:
-                summary: Несуществующий userId (404)
-                value:
-                  userId: 999999
-                  name: Категория без пользователя
-              conflict_409:
-                summary: Дубликат имени категории у пользователя (409)
-                value:
-                  userId: 1
-                  name: Учёба
       responses:
         '201':
           description: создано
@@ -261,10 +193,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Category'
-              example:
-                id: 11
-                userId: 1
-                name: Новая категория
           headers:
             Location:
               description: /categories/<id> созданной записи
@@ -281,7 +209,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  name: поле обязательно и не должно быть пустым
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
           content:
@@ -321,25 +250,18 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 10
     get:
       summary: Категория по id
       tags:
         - Category
       responses:
         '200':
-          x-manual-test: true
           description: найдено
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Category'
-              example:
-                id: 10
-                userId: 1
-                name: Учёба
         '404':
-          x-manual-test: true
           description: нет записи
           content:
             application/json:
@@ -350,7 +272,6 @@ paths:
                 error: Not Found
                 message: Record not found
     put:
-      x-manual-test: true
       summary: 'Заменить: категория'
       tags:
         - Category
@@ -360,22 +281,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryInput'
-            examples:
-              valid_200:
-                summary: Валидное обновление категории (200)
-                value:
-                  userId: 1
-                  name: Обновлённая категория
-              invalid_400:
-                summary: Невалидные данные (400)
-                value:
-                  userId: 1
-                  name: ''
-              conflict_409:
-                summary: Конфликт имени (409)
-                value:
-                  userId: 1
-                  name: Учёба
       responses:
         '200':
           description: обновлено
@@ -383,10 +288,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Category'
-              example:
-                id: 10
-                userId: 1
-                name: Обновлённая категория
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -398,7 +299,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  name: поле обязательно и не должно быть пустым
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
           content:
@@ -430,7 +332,6 @@ paths:
                 error: Unsupported Media Type
                 message: Expected Content-Type application/json
     delete:
-      x-manual-test: true
       summary: 'Удалить: категория'
       tags:
         - Category
@@ -459,7 +360,6 @@ paths:
             type: integer
             minimum: 0
             default: 0
-            example: 0
           description: номер страницы с нуля
         - name: size
           in: query
@@ -468,7 +368,6 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
-            example: 20
           description: размер страницы
         - name: sort
           in: query
@@ -477,55 +376,36 @@ paths:
             type: string
             default: id,asc
             pattern: '^(id|title|createdAt|updatedAt),(asc|desc)$'
-            example: id,asc
         - name: userId
           in: query
           description: владелец заметок
           schema:
             type: integer
             format: int64
-            example: 1
         - name: categoryId
           in: query
           description: фильтр по категории
           schema:
             type: integer
             format: int64
-            example: 10
         - name: isPinned
           in: query
           description: фильтр по закреплённым заметкам
           schema:
             type: boolean
-            example: true
         - name: q
           in: query
           description: подстрока заголовка или текста, без учёта регистра
           schema:
             type: string
             maxLength: 200
-            example: курсовой
       responses:
         '200':
-          x-manual-test: true
           description: страница
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotePage'
-              example:
-                items:
-                  - id: 101
-                    userId: 1
-                    categoryId: 10
-                    title: Сдать курсовой проект
-                    content: Подготовить контракт API, Docker Compose и настроить Kafka.
-                    isPinned: true
-                    createdAt: '2026-12-15T10:15:30.123Z'
-                    updatedAt: '2026-12-15T10:20:00.000Z'
-                page: 0
-                size: 20
-                total: 1
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -537,9 +417,9 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  size: размер страницы должен быть от 1 до 100
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
     post:
-      x-manual-test: true
       summary: 'Создать: заметка'
       tags:
         - Note
@@ -549,31 +429,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NoteInput'
-            examples:
-              valid_201:
-                summary: Валидная заметка (201)
-                value:
-                  userId: 1
-                  categoryId: 10
-                  title: Новая заметка
-                  content: Текст заметки для проверки создания.
-                  isPinned: false
-              invalid_400:
-                summary: Пустой заголовок заметки (400)
-                value:
-                  userId: 1
-                  categoryId: 10
-                  title: ''
-                  content: Текст заметки
-                  isPinned: false
-              not_found_404:
-                summary: Несуществующий userId (404)
-                value:
-                  userId: 999999
-                  categoryId: 10
-                  title: Заметка без пользователя
-                  content: Текст заметки
-                  isPinned: false
       responses:
         '201':
           description: создано (отправляется событие note_created в Kafka)
@@ -581,15 +436,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Note'
-              example:
-                id: 102
-                userId: 1
-                categoryId: 10
-                title: Новая заметка
-                content: Текст заметки для проверки создания.
-                isPinned: false
-                createdAt: '2026-12-15T12:00:00Z'
-                updatedAt: '2026-12-15T12:00:00Z'
           headers:
             Location:
               description: /notes/<id> созданной записи
@@ -606,6 +452,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
+                  email: некорректный формат email
                   title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
@@ -636,31 +483,18 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 101
     get:
       summary: Заметка по id
       tags:
         - Note
       responses:
         '200':
-          x-manual-test: true
           description: найдено
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NoteDetail'
-              example:
-                id: 101
-                userId: 1
-                categoryId: 10
-                title: Сдать курсовой проект
-                content: Подготовить контракт API, Docker Compose и настроить Kafka.
-                isPinned: true
-                createdAt: '2026-12-15T10:15:30.123Z'
-                updatedAt: '2026-12-15T10:20:00.000Z'
-                reminders: []
         '404':
-          x-manual-test: true
           description: нет записи
           content:
             application/json:
@@ -671,7 +505,6 @@ paths:
                 error: Not Found
                 message: Record not found
     put:
-      x-manual-test: true
       summary: 'Заменить: заметка'
       tags:
         - Note
@@ -681,23 +514,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NoteInput'
-            examples:
-              valid_200:
-                summary: Валидная замена заметки (200)
-                value:
-                  userId: 1
-                  categoryId: 10
-                  title: Заменённый заголовок
-                  content: Заменённый текст заметки.
-                  isPinned: true
-              invalid_400:
-                summary: Пустой текст заметки (400)
-                value:
-                  userId: 1
-                  categoryId: 10
-                  title: Заголовок
-                  content: ''
-                  isPinned: true
       responses:
         '200':
           description: обновлено (отправляется событие note_updated в Kafka)
@@ -705,15 +521,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Note'
-              example:
-                id: 101
-                userId: 1
-                categoryId: 10
-                title: Заменённый заголовок
-                content: Заменённый текст заметки.
-                isPinned: true
-                createdAt: '2026-12-15T10:15:30.123Z'
-                updatedAt: '2026-12-15T12:05:00.000Z'
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -725,7 +532,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  content: поле обязательно и не должно быть пустым
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
           content:
@@ -747,7 +555,6 @@ paths:
                 error: Unsupported Media Type
                 message: Expected Content-Type application/json
     patch:
-      x-manual-test: true
       summary: 'Изменить: заметка'
       tags:
         - Note
@@ -757,16 +564,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NotePatch'
-            examples:
-              valid_200:
-                summary: Частичное обновление заметки (200)
-                value:
-                  title: Обновлённый заголовок
-                  isPinned: false
-              invalid_400:
-                summary: Пустой заголовок при PATCH (400)
-                value:
-                  title: ''
       responses:
         '200':
           description: обновлено (отправляется событие note_updated в Kafka)
@@ -774,15 +571,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Note'
-              example:
-                id: 101
-                userId: 1
-                categoryId: 10
-                title: Обновлённый заголовок
-                content: Подготовить контракт API, Docker Compose и настроить Kafka.
-                isPinned: false
-                createdAt: '2026-12-15T10:15:30.123Z'
-                updatedAt: '2026-12-15T12:10:00.000Z'
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -794,7 +582,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  title: поле не должно быть пустым
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
           content:
@@ -816,7 +605,6 @@ paths:
                 error: Unsupported Media Type
                 message: Expected Content-Type application/json
     delete:
-      x-manual-test: true
       summary: 'Удалить: заметка'
       tags:
         - Note
@@ -842,7 +630,6 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 101
     get:
       summary: Напоминания заметки
       tags:
@@ -854,7 +641,6 @@ paths:
             type: integer
             minimum: 0
             default: 0
-            example: 0
           description: номер страницы с нуля
         - name: size
           in: query
@@ -863,7 +649,6 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
-            example: 20
           description: размер страницы
         - name: status
           in: query
@@ -875,27 +660,14 @@ paths:
               - SENT
               - COMPLETED
               - CANCELLED
-            example: PENDING
       responses:
         '200':
-          x-manual-test: true
           description: страница
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReminderPage'
-              example:
-                items:
-                  - id: 501
-                    noteId: 101
-                    remindAt: '2027-01-15T09:00:00Z'
-                    status: PENDING
-                    createdAt: '2026-12-15T12:00:00Z'
-                page: 0
-                size: 20
-                total: 1
         '404':
-          x-manual-test: true
           description: нет записи
           content:
             application/json:
@@ -906,7 +678,6 @@ paths:
                 error: Not Found
                 message: Record not found
     post:
-      x-manual-test: true
       summary: 'Создать: напоминание'
       tags:
         - Reminder
@@ -916,15 +687,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReminderInput'
-            examples:
-              valid_201:
-                summary: Валидное напоминание в будущем (201)
-                value:
-                  remindAt: '2027-01-15T09:00:00Z'
-              invalid_400:
-                summary: Дата в прошлом для проверки 400
-                value:
-                  remindAt: '2020-01-01T00:00:00Z'
       responses:
         '201':
           description: создано (отправляется событие reminder_scheduled в Kafka)
@@ -932,12 +694,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reminder'
-              example:
-                id: 502
-                noteId: 101
-                remindAt: '2027-01-15T09:00:00Z'
-                status: PENDING
-                createdAt: '2026-12-15T12:00:00Z'
           headers:
             Location:
               description: /reminders/<id> созданной записи
@@ -954,7 +710,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  remindAt: дата должна быть в будущем
+                  email: invalid email format
+                  title: field is required and must not be empty
         '404':
           description: нет записи
           content:
@@ -984,27 +741,18 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 501
     get:
       summary: Напоминание по id
       tags:
         - Reminder
       responses:
         '200':
-          x-manual-test: true
           description: найдено
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reminder'
-              example:
-                id: 501
-                noteId: 101
-                remindAt: '2027-01-15T09:00:00Z'
-                status: PENDING
-                createdAt: '2026-12-15T12:00:00Z'
         '404':
-          x-manual-test: true
           description: нет записи
           content:
             application/json:
@@ -1015,7 +763,6 @@ paths:
                 error: Not Found
                 message: Record not found
     delete:
-      x-manual-test: true
       summary: 'Удалить: напоминание'
       tags:
         - Reminder
@@ -1041,9 +788,7 @@ paths:
         schema:
           type: integer
           format: int64
-          example: 501
     patch:
-      x-manual-test: true
       summary: 'Изменить статус: напоминание'
       tags:
         - Reminder
@@ -1053,15 +798,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReminderStatusInput'
-            examples:
-              valid_200:
-                summary: Валидный статус напоминания (200)
-                value:
-                  status: COMPLETED
-              invalid_400:
-                summary: Недопустимый статус напоминания (400)
-                value:
-                  status: INVALID_STATUS
       responses:
         '200':
           description: обновлено (отправляется событие reminder_status_changed в Kafka)
@@ -1069,12 +805,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reminder'
-              example:
-                id: 501
-                noteId: 101
-                remindAt: '2027-01-15T09:00:00Z'
-                status: COMPLETED
-                createdAt: '2026-12-15T12:00:00Z'
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -1086,7 +816,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  status: недопустимое значение статуса
+                  email: некорректный формат email
+                  title: поле обязательно и не должно быть пустым
         '404':
           description: нет записи
           content:
@@ -1130,8 +861,6 @@ components:
           additionalProperties:
             type: string
           description: 'только для ошибок валидации: поле и описание ошибки'
-          example:
-            email: некорректный формат email
     Health:
       type: object
       required:
@@ -1152,14 +881,14 @@ components:
           minLength: 3
           maxLength: 50
           description: имя пользователя
-          example: existing_user
+          example: ivan_ivanov
         email:
           type: string
           minLength: 3
           maxLength: 100
           pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
           description: электронная почта, уникальна
-          example: existing@example.ru
+          example: ivan@example.ru
     User:
       type: object
       required:
@@ -1177,19 +906,19 @@ components:
           minLength: 3
           maxLength: 50
           description: имя пользователя
-          example: existing_user
+          example: ivan_ivanov
         email:
           type: string
           minLength: 3
           maxLength: 100
           pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
           description: электронная почта, уникальна
-          example: existing@example.ru
+          example: ivan@example.ru
         createdAt:
           type: string
           format: date-time
           description: момент создания, ISO-8601 с часовым поясом
-          example: '2026-12-15T12:00:00Z'
+          example: '2026-09-24T10:15:30.123Z'
     UserPage:
       type: object
       required:
@@ -1380,12 +1109,12 @@ components:
           type: string
           format: date-time
           description: момент создания, ISO-8601 с часовым поясом
-          example: '2026-12-15T10:15:30.123Z'
+          example: '2026-09-24T10:15:30.123Z'
         updatedAt:
           type: string
           format: date-time
           description: момент последнего обновления, ISO-8601 с часовым поясом
-          example: '2026-12-15T10:20:00.000Z'
+          example: '2026-09-24T10:20:00.000Z'
     NoteDetail:
       type: object
       required:
@@ -1433,17 +1162,16 @@ components:
           type: string
           format: date-time
           description: момент создания, ISO-8601 с часовым поясом
-          example: '2026-12-15T10:15:30.123Z'
+          example: '2026-09-24T10:15:30.123Z'
         updatedAt:
           type: string
           format: date-time
           description: момент последнего обновления, ISO-8601 с часовым поясом
-          example: '2026-12-15T10:20:00.000Z'
+          example: '2026-09-24T10:20:00.000Z'
         reminders:
           type: array
           items:
             $ref: '#/components/schemas/Reminder'
-          example: []
     NotePage:
       type: object
       required:
@@ -1475,7 +1203,7 @@ components:
           type: string
           format: date-time
           description: момент срабатывания напоминания, ISO-8601 с часовым поясом (в будущем)
-          example: '2027-01-15T09:00:00Z'
+          example: '2026-09-25T09:00:00.000Z'
     ReminderStatusInput:
       type: object
       required:
@@ -1511,7 +1239,7 @@ components:
           type: string
           format: date-time
           description: момент срабатывания напоминания, ISO-8601 с часовым поясом (в будущем)
-          example: '2027-01-15T09:00:00Z'
+          example: '2026-09-25T09:00:00.000Z'
         status:
           type: string
           enum:
@@ -1525,7 +1253,7 @@ components:
           type: string
           format: date-time
           description: момент создания, ISO-8601 с часовым поясом
-          example: '2026-12-15T12:00:00Z'
+          example: '2026-09-24T10:15:30.123Z'
     ReminderPage:
       type: object
       required:

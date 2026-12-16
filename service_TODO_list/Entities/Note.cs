@@ -10,7 +10,7 @@ public class Note
     
     [MinLength(1), MaxLength(200)]
     public string Title { get; set; } = string.Empty;
-    [MinLength(1)]
+    [MinLength(1), MaxLength(3000)]
     public string Content { get; set; } = string.Empty;
     public bool IsPinned { get; set; } = false;
     

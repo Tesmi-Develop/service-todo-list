@@ -14,7 +14,9 @@ public sealed class UsersController(UserService userService) : ControllerBase
     [HttpGet("{id:long}")]
     [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromQuery] long id, 
+        CancellationToken cancellationToken)
     {
         var userDto = await userService.GetUser(id, cancellationToken);
 
@@ -36,7 +38,9 @@ public sealed class UsersController(UserService userService) : ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status415UnsupportedMediaType)]
-    public async Task<IActionResult> Add(UserInputDto userInputDto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Add(
+        [FromQuery] UserInputDto userInputDto,
+        CancellationToken cancellationToken)
     {
         userInputDto = new UserInputDto(
             Username: userInputDto.Username.Trim(), 
