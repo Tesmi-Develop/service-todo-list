@@ -65,7 +65,7 @@ public sealed class ResponsesEndpointTests(
 
     [Theory]
     [MemberData(nameof(ResponseCases))]
-    public async Task Endpoint_ForDocumentedResponseScenario_ReturnsExpectedStatus(
+    public async Task ReturnsExpectedStatus(
         EndpointExpectedResponseCase testCase)
     {
         if (testCase.ExpectedStatusCode is null)

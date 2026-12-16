@@ -3,7 +3,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.OpenApi;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace service_TODO_list.Tests;
@@ -79,14 +78,12 @@ public sealed class InvalidJsonEndpointTests(
 
     [Theory]
     [MemberData(nameof(InvalidJsonCases))]
-    public async Task WriteEndpoints_WithInvalidJsonFromYaml_ReturnBadRequest(
+    public async Task ReturnBadRequest(
         EndpointInvalidJsonCase testCase)
     {
         using var client = fixture.Factory.CreateClient();
-        using var request = new HttpRequestMessage(new HttpMethod(testCase.HttpMethod), testCase.Path)
-        {
-            Content = new StringContent(testCase.RawJson, Encoding.UTF8, "application/json")
-        };
+        using var request = new HttpRequestMessage(new HttpMethod(testCase.HttpMethod), testCase.Path);
+        request.Content = new StringContent(testCase.RawJson, Encoding.UTF8, "application/json");
 
         using var response = await client.SendAsync(request);
         var responseBody = await response.Content.ReadAsStringAsync();

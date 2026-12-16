@@ -1,3 +1,4 @@
+using System.Text;
 using Confluent.Kafka;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using service_TODO_list.Data;
 using service_TODO_list.Messaging.Kafka;
 using Testcontainers.PostgreSql;
+using Xunit.Abstractions;
 
 namespace service_TODO_list.Tests;
 
@@ -63,6 +65,71 @@ public sealed class IntegrationTestFixture : IAsyncLifetime
         await dbContext.Database.MigrateAsync();
     }
 
+    public static string FormatExchange(
+        HttpRequestMessage request,
+        string? requestBody,
+        HttpResponseMessage response,
+        string responseBody)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("--- REQUEST ---");
+        sb.AppendLine($"{request.Method} {request.RequestUri}");
+
+        if (request.Content is not null)
+        {
+            sb.AppendLine($"Content-Type: {request.Content.Headers.ContentType}");
+            sb.AppendLine("Body:");
+            sb.AppendLine(string.IsNullOrEmpty(requestBody) ? "<empty>" : requestBody);
+        }
+        else
+        {
+            sb.AppendLine("Body: <none>");
+        }
+
+        sb.AppendLine("--- RESPONSE ---");
+        sb.AppendLine($"Status: {(int)response.StatusCode} ({response.StatusCode})");
+        sb.AppendLine($"Content-Type: {response.Content.Headers.ContentType}");
+        sb.AppendLine("Body:");
+        sb.AppendLine(string.IsNullOrEmpty(responseBody) ? "<empty>" : responseBody);
+
+        return sb.ToString().TrimEnd();
+    }
+
+    public static async Task LogExchangeAsync(
+        ITestOutputHelper output,
+        HttpRequestMessage request,
+        string? requestBody,
+        HttpResponseMessage response)
+    {
+        var responseBody = await response.Content.ReadAsStringAsync();
+        output.WriteLine(FormatExchange(request, requestBody, response, responseBody));
+    }
+    
+    public async Task ResetDatabaseAsync()
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        const string sql = """
+                           DO $$
+                           DECLARE
+                               tables_to_truncate text;
+                           BEGIN
+                               SELECT string_agg(format('%I.%I', schemaname, tablename), ', ')
+                               INTO tables_to_truncate
+                               FROM pg_tables
+                               WHERE schemaname = 'public'
+                                 AND tablename <> '__EFMigrationsHistory';
+
+                               IF tables_to_truncate IS NOT NULL THEN
+                                   EXECUTE 'TRUNCATE TABLE ' || tables_to_truncate || ' RESTART IDENTITY CASCADE';
+                               END IF;
+                           END $$;
+                           """;
+
+        await dbContext.Database.ExecuteSqlRawAsync(sql);
+    }
+    
     public async Task DisposeAsync()
     {
         await Factory.DisposeAsync();
