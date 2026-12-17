@@ -20,6 +20,13 @@ public class NoteService(AppDbContext context)
     
     public async Task<NoteDto> AddNote(NoteInput noteInput, CancellationToken cancellationToken)
     {
+        await EnsureUserExistAsync(
+            noteInput.UserId,
+            cancellationToken);
+        await EnsureCategoryExistsAsync(
+            noteInput.CategoryId,
+            cancellationToken);
+        
         var newNote = new Note()
         {
             UserId = noteInput.UserId,
@@ -42,9 +49,7 @@ public class NoteService(AppDbContext context)
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
         if (note == null)
-        {
             return null;
-        }
         
         context.Notes.Remove(note);
         
@@ -53,51 +58,57 @@ public class NoteService(AppDbContext context)
         return new NoteDto(note);
     }
     
-    public async Task<NoteDto?> PutNote(long id, NoteInput noteInput, CancellationToken cancellationToken)
+    public async Task<NoteDto?> PutNote(
+        long id,
+        NotePut request,
+        CancellationToken cancellationToken)
     {
         var note = await context.Notes
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
-        if (note == null)
-        {
+        if (note is null)
             return null;
-        }
-        
-        note.UserId = noteInput.UserId;
-        if (noteInput.CategoryId is not null)
-        {
-            note.CategoryId = noteInput.CategoryId.Value;
-        }
-        note.Title = noteInput.Title;
-        note.Content = noteInput.Content;
-        note.IsPinned = noteInput.IsPinned;
-        
+
+        await EnsureCategoryExistsAsync(request.CategoryId, cancellationToken);
+
+        note.CategoryId = request.CategoryId;
+        note.Title = request.Title;
+        note.Content = request.Content;
+        note.IsPinned = request.IsPinned;
+
         await context.SaveChangesAsync(cancellationToken);
-        
+
         return new NoteDto(note);
     }
     
-    public async Task<NoteDto?> PatchNote(long id, NotePatch notePatch, CancellationToken cancellationToken)
+    public async Task<NoteDto?> PatchNote(
+        long id,
+        NotePatch request,
+        CancellationToken cancellationToken)
     {
         var note = await context.Notes
-            .Where(n => n.Id == id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
-        if (note == null)
-        {
+        if (note is null)
             return null;
-        }
-        
-        if (notePatch.CategoryId is not null)
+
+        if (request.CategoryId.HasValue)
         {
-            note.CategoryId = notePatch.CategoryId.Value;
+            await EnsureCategoryExistsAsync(request.CategoryId.Value, cancellationToken);
+            note.CategoryId = request.CategoryId.Value;
         }
-        note.Title = notePatch.Title;
-        note.Content = notePatch.Content;
-        note.IsPinned = notePatch.IsPinned;
-        
+
+        if (request.Title is not null)
+            note.Title = request.Title;
+
+        if (request.Content is not null)
+            note.Content = request.Content;
+
+        if (request.IsPinned.HasValue)
+            note.IsPinned = request.IsPinned.Value;
+
         await context.SaveChangesAsync(cancellationToken);
-        
+
         return new NoteDto(note);
     }
     
@@ -164,6 +175,29 @@ public class NoteService(AppDbContext context)
             .ToListAsync(cancellationToken);
 
         return new NotePage(items, page, size, total);
+    }
+    
+    private async Task EnsureCategoryExistsAsync(long? categoryId, CancellationToken cancellationToken)
+    {
+        if (!categoryId.HasValue)
+            return;
+
+        var categoryExists = await context.Categories
+            .AnyAsync(c => c.Id == categoryId.Value, cancellationToken);
+
+        if (!categoryExists)
+            throw new NotFoundException($"Category {categoryId.Value} not found.");
+    }
+    
+    private async Task EnsureUserExistAsync(
+        long userId,
+        CancellationToken cancellationToken)
+    {
+        var userExists = await context.Users
+            .AnyAsync(u => u.Id == userId, cancellationToken);
+
+        if (!userExists)
+            throw new NotFoundException($"User {userId} not found.");
     }
     
     private static IQueryable<Note> Sort(IQueryable<Note> query, string? sort)
