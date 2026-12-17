@@ -10,4 +10,14 @@ public record ReminderDto(
     [property: JsonConverter(typeof(JsonStringEnumConverter))]
     ReminderStatus Status,
     DateTimeOffset CreatedAt
-);
+)
+{
+    public ReminderDto(Reminder reminder) 
+        : this (
+            reminder.Id, 
+            reminder.NoteId,
+            reminder.RemindAt,
+            reminder.Status, 
+            reminder.CreatedAt)
+    {}
+}
