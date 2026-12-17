@@ -77,7 +77,6 @@ public class NoteService(AppDbContext context)
         
         await EnsureCategoryExistsAsync(notePut.CategoryId, cancellationToken);
         
-        note.UserId = notePut.UserId;
         if (notePut.CategoryId is not null)
         {
             note.CategoryId = notePut.CategoryId.Value;
@@ -195,7 +194,7 @@ public class NoteService(AppDbContext context)
             .AnyAsync(c => c.Id == categoryId.Value, cancellationToken);
 
         if (!categoryExists)
-            throw new NotFoundException($"Category {categoryId.Value} not found.");
+            throw new NotFoundException();
     }
     
     private async Task EnsureUserExistAsync(
@@ -206,7 +205,7 @@ public class NoteService(AppDbContext context)
             .AnyAsync(u => u.Id == userId, cancellationToken);
 
         if (!userExists)
-            throw new NotFoundException($"User {userId} not found.");
+            throw new NotFoundException();
     }
     
     private static IQueryable<Note> Sort(IQueryable<Note> query, string? sort)
