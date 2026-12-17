@@ -18,10 +18,10 @@ public class UserService(AppDbContext context)
             .FirstOrDefaultAsync(cancellationToken);
     }
     
-    public async Task<UserDto> AddUser(UserInputDto userInputDto, CancellationToken cancellationToken)
+    public async Task<UserDto> AddUser(UserInput userInput, CancellationToken cancellationToken)
     {
         var emailExists = await context.Users
-            .Where(u => u.Email == userInputDto.Email)
+            .Where(u => u.Email == userInput.Email)
             .AnyAsync(cancellationToken);
         
         if (emailExists)
@@ -31,7 +31,7 @@ public class UserService(AppDbContext context)
         
         var newUser = new User
         {
-            Username = userInputDto.Username, Email = userInputDto.Email, CreatedAt = DateTimeOffset.UtcNow
+            Username = userInput.Username, Email = userInput.Email, CreatedAt = DateTimeOffset.UtcNow
         };
         
         context.Users.Add(newUser);
