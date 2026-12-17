@@ -76,10 +76,7 @@ public class NoteService(AppDbContext context)
         
         await EnsureCategoryExistsAsync(notePut.CategoryId, cancellationToken);
         
-        if (notePut.CategoryId is not null)
-        {
-            note.CategoryId = notePut.CategoryId.Value;
-        }
+        note.CategoryId = notePut.CategoryId;
         note.Title = notePut.Title;
         note.Content = notePut.Content;
         note.IsPinned = notePut.IsPinned;
