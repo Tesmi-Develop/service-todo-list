@@ -5,6 +5,7 @@ using service_TODO_list.Entities;
 namespace service_TODO_list.Contracts.ReminderDTOs;
 
 public record ReminderStatusInput(
-    [property: Required, JsonConverter(typeof(JsonStringEnumConverter))]
+    [Required, EnumDataType(typeof(ReminderStatus))]
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ReminderStatus>))]
     ReminderStatus Status
 );
