@@ -8,17 +8,27 @@ namespace service_TODO_list.Services;
 
 public class CategoryService(AppDbContext context)
 {
-    public async Task<CategoryDto?> GetCategory(long id, CancellationToken cancellationToken)
+    public async Task<CategoryDto> GetCategory(long id, CancellationToken cancellationToken)
     {
-        return await context.Categories
+        var category = await context.Categories
             .AsNoTracking()
             .Where(c => c.Id == id)
-            .Select(u => new CategoryDto(u.Id, u.UserId, u.Name))
+            .Select(c => new CategoryDto(c.Id, c.UserId, c.Name))
             .FirstOrDefaultAsync(cancellationToken);
+
+        return category ?? throw new NotFoundException();
     }
     
     public async Task<CategoryDto> AddCategory(CategoryInput categoryInput, CancellationToken cancellationToken)
     {
+        var isNotUnique = await context.Categories
+            .AnyAsync(c => c.Name == categoryInput.Name, cancellationToken: cancellationToken);
+
+        if (isNotUnique)
+        {
+            throw new ConflictException("Category with that name already exists");
+        }
+        
         var newCategory = new Category()
         {
             Name = categoryInput.Name,
@@ -32,7 +42,7 @@ public class CategoryService(AppDbContext context)
         return new CategoryDto(newCategory.Id, newCategory.UserId, newCategory.Name);
     }
     
-    public async Task<CategoryDto?> RemoveCategory(long id, CancellationToken cancellationToken)
+    public async Task<CategoryDto> RemoveCategory(long id, CancellationToken cancellationToken)
     {
         var category = await context.Categories
             .Where(c => c.Id == id)
@@ -40,7 +50,7 @@ public class CategoryService(AppDbContext context)
 
         if (category == null)
         {
-            return null;
+            throw new NotFoundException();
         }
         
         context.Categories.Remove(category);
@@ -50,7 +60,7 @@ public class CategoryService(AppDbContext context)
         return new CategoryDto(category.Id, category.UserId, category.Name);
     }
     
-    public async Task<CategoryDto?> PutCategory(long id, CategoryName categoryName, CancellationToken cancellationToken)
+    public async Task<CategoryDto> PutCategory(long id, CategoryName categoryName, CancellationToken cancellationToken)
     {
         var category = await context.Categories
             .Where(c => c.Id == id)
@@ -58,7 +68,17 @@ public class CategoryService(AppDbContext context)
 
         if (category == null)
         {
-            return null;
+            throw new NotFoundException();
+        }
+        
+        var isNotUnique = await context.Categories
+            .AnyAsync(c => c.Name == categoryName.Name
+                && c.Id != id, 
+                cancellationToken: cancellationToken);
+
+        if (isNotUnique)
+        {
+            throw new ConflictException("Category with that name already exists");
         }
         
         category.Name = categoryName.Name;

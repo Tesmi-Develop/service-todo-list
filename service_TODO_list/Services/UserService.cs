@@ -9,13 +9,15 @@ namespace service_TODO_list.Services;
 
 public class UserService(AppDbContext context)
 {
-    public async Task<UserDto?> GetUser(long id, CancellationToken cancellationToken)
+    public async Task<UserDto> GetUser(long id, CancellationToken cancellationToken)
     {
-        return await context.Users
+        var user = await context.Users
             .AsNoTracking()
             .Where(u => u.Id == id)
             .Select(u => new UserDto(u.Id, u.Username, u.Email, u.CreatedAt))
             .FirstOrDefaultAsync(cancellationToken);
+
+        return user ?? throw new NotFoundException();
     }
     
     public async Task<UserDto> AddUser(UserInput userInput, CancellationToken cancellationToken)
@@ -26,15 +28,18 @@ public class UserService(AppDbContext context)
         
         if (emailExists)
         {
-            throw CreateEmailAlreadyExistsException();
+            throw new ConflictException("Email already exists");
         }
         
         var newUser = new User
         {
-            Username = userInput.Username, Email = userInput.Email, CreatedAt = DateTimeOffset.UtcNow
+            Username = userInput.Username.Trim(), 
+            Email = userInput.Email.Trim(), 
+            CreatedAt = DateTimeOffset.UtcNow
         };
         
         context.Users.Add(newUser);
+        
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -42,16 +47,9 @@ public class UserService(AppDbContext context)
         catch (DbUpdateException ex) when
             (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw CreateEmailAlreadyExistsException();
+            throw new ConflictException("Email already exists");
         }
         
         return new UserDto(newUser.Id, newUser.Username, newUser.Email, newUser.CreatedAt);
     }
-
-    private static EmailAlreadyExistsException CreateEmailAlreadyExistsException() =>
-        new EmailAlreadyExistsException(
-            "Email already exists",
-            StatusCodes.Status409Conflict,
-            "Conflict"
-        );
 }

@@ -1,6 +1,9 @@
-using System.Net;
-
 namespace service_TODO_list.Exceptions;
 
-public class NotFoundException(string message)
-    : AppException(message, (int)HttpStatusCode.NotFound, "Not Found");
+public class NotFoundException: AppException
+{
+    public NotFoundException() 
+        : base("Record not found", StatusCodes.Status404NotFound, "Not Found")
+    {
+    }
+}

@@ -17,16 +17,8 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         CancellationToken cancellationToken)
     {
         var categoryDto = await categoryService.GetCategory(id, cancellationToken);
-
-        if (categoryDto != null)
-            return Ok(categoryDto);
         
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Category not found");
-            
-        return NotFound(error);
+        return Ok(categoryDto);
     }
     
     [HttpPost]
@@ -39,6 +31,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         CancellationToken cancellationToken)
     {
         var categoryDto = await categoryService.AddCategory(categoryInput, cancellationToken);
+        
         return StatusCode(StatusCodes.Status201Created, categoryDto);
     }
 
@@ -76,15 +69,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
     {
         var categoryDto = await categoryService.PutCategory(id, categoryName, cancellationToken);
         
-        if (categoryDto != null)
-            return Ok(categoryDto);
-        
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Category not found");
-            
-        return NotFound(error);
+        return Ok(categoryDto);
     }
     
     [HttpDelete("{id:long}")]
@@ -95,15 +80,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         CancellationToken cancellationToken)
     {
         var categoryDto = await categoryService.RemoveCategory(id, cancellationToken);
-
-        if (categoryDto != null)
-            return NoContent();
         
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Category not found");
-            
-        return NotFound(error);
+        return NoContent();
     }
 }

@@ -8,16 +8,18 @@ namespace service_TODO_list.Services;
 
 public class ReminderService(AppDbContext context)
 {
-    public async Task<ReminderDto?> GetReminder(long id, CancellationToken cancellationToken)
+    public async Task<ReminderDto> GetReminder(long id, CancellationToken cancellationToken)
     {
-        return await context.Reminders
+        var rem = await context.Reminders
             .AsNoTracking()
             .Where(r => r.Id == id)
             .Select(r => new ReminderDto(r))
             .FirstOrDefaultAsync(cancellationToken);
+
+        return rem ?? throw new NotFoundException();
     }
     
-    public async Task<ReminderDto?> AddReminder(
+    public async Task<ReminderDto> AddReminder(
         long noteId,
         ReminderInput reminderInput,
         CancellationToken cancellationToken)
@@ -27,7 +29,7 @@ public class ReminderService(AppDbContext context)
 
         if (!noteExists)
         {
-            return null;
+            throw new NotFoundException();
         }
         
         var newReminder = new Reminder()
@@ -45,14 +47,14 @@ public class ReminderService(AppDbContext context)
         return new ReminderDto(newReminder);
     }
     
-    public async Task<ReminderDto?> RemoveReminder(long id, CancellationToken cancellationToken)
+    public async Task<ReminderDto> RemoveReminder(long id, CancellationToken cancellationToken)
     {
         var reminder = await context.Reminders
-            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (reminder == null)
         {
-            return null;
+            throw new NotFoundException();
         }
         
         context.Reminders.Remove(reminder);
@@ -62,18 +64,17 @@ public class ReminderService(AppDbContext context)
         return new ReminderDto(reminder);
     }
     
-    public async Task<ReminderDto?> ChangeReminderStatus(
+    public async Task<ReminderDto> ChangeReminderStatus(
         long id, 
         ReminderStatusInput reminderStatusInput, 
         CancellationToken cancellationToken)
     {
         var reminder = await context.Reminders
-            .Where(r => r.Id == id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (reminder == null)
         {
-            return null;
+            throw new NotFoundException();
         }
         
         reminder.Status = reminderStatusInput.Status;
@@ -83,7 +84,7 @@ public class ReminderService(AppDbContext context)
         return new ReminderDto(reminder);
     }
     
-    public async Task<ReminderPage?> GetReminders(
+    public async Task<ReminderPage> GetReminders(
         int page,
         int size,
         string? status, 
@@ -126,7 +127,7 @@ public class ReminderService(AppDbContext context)
 
         if (!noteExists)
         {
-            return null;
+            throw new NotFoundException();
         }
         
         var query = context.Reminders

@@ -16,18 +16,8 @@ public sealed class RemindersController(ReminderService reminderService): Contro
         CancellationToken cancellationToken)
     {
         var reminderDto = await reminderService.GetReminder(id, cancellationToken);
-
-        if (reminderDto != null)
-        {
-            return Ok(reminderDto);
-        }
         
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Reminder not found");
-            
-        return NotFound(error);
+        return Ok(reminderDto);
     }
     
     [HttpPost("/notes/{id:long}/reminders")]
@@ -42,15 +32,7 @@ public sealed class RemindersController(ReminderService reminderService): Contro
     {
         var reminderDto = await reminderService.AddReminder(id, reminderInput, cancellationToken);
         
-        if (reminderDto != null)
-        {
-            return StatusCode(StatusCodes.Status201Created, reminderDto);
-        }
-
-        return NotFound(new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Note not found"));
+        return StatusCode(StatusCodes.Status201Created, reminderDto);
     }
 
     [HttpGet("/notes/{id:long}/reminders")]
@@ -70,15 +52,7 @@ public sealed class RemindersController(ReminderService reminderService): Contro
             noteId: id,
             cancellationToken: cancellationToken);
         
-        if (reminderPage != null)
-        {
-            return Ok(reminderPage);
-        }
-
-        return NotFound(new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Note not found"));
+        return Ok(reminderPage);
     }
     
     [HttpDelete("/reminders/{id:long}")]
@@ -88,19 +62,9 @@ public sealed class RemindersController(ReminderService reminderService): Contro
         [FromRoute] long id, 
         CancellationToken cancellationToken)
     {
-        var reminderDto = await reminderService.RemoveReminder(id, cancellationToken);
-
-        if (reminderDto != null)
-        {
-            return NoContent();
-        }
+        await reminderService.RemoveReminder(id, cancellationToken);
         
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Reminder not found");
-            
-        return NotFound(error);
+        return NoContent();
     }
     
     [HttpPatch("/reminders/{id:long}/status")]
@@ -118,16 +82,6 @@ public sealed class RemindersController(ReminderService reminderService): Contro
             reminderStatusInput, 
             cancellationToken);
         
-        if (reminderDto != null)
-        {
-            return Ok(reminderDto);
-        }
-        
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "Reminder not found");
-            
-        return NotFound(error);
+        return Ok(reminderDto);
     }
 }

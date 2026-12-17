@@ -17,19 +17,8 @@ public sealed class UsersController(UserService userService) : ControllerBase
         CancellationToken cancellationToken)
     {
         var userDto = await userService.GetUser(id, cancellationToken);
-
-        if (userDto != null)
-        {
-            return Ok(userDto);
-        }
         
-        var error = new ApiErrorResponse(
-            Status: StatusCodes.Status404NotFound,
-            Error: "Not Found",
-            Message: "User not found");
-            
-        return StatusCode(StatusCodes.Status404NotFound, error);
-
+        return Ok(userDto);
     }
     
     [HttpPost]
@@ -41,11 +30,8 @@ public sealed class UsersController(UserService userService) : ControllerBase
         [FromBody] UserInput userInput,
         CancellationToken cancellationToken)
     {
-        userInput = new UserInput(
-            Username: userInput.Username.Trim(), 
-            Email: userInput.Email.Trim()
-            );
         var userDto = await userService.AddUser(userInput, cancellationToken);
+        
         return StatusCode(StatusCodes.Status201Created, userDto);
     }
 }

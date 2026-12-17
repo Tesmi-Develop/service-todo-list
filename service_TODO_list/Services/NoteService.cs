@@ -9,13 +9,15 @@ namespace service_TODO_list.Services;
 
 public class NoteService(AppDbContext context)
 {
-    public async Task<NoteDto?> GetNote(long id, CancellationToken cancellationToken)
+    public async Task<NoteDto> GetNote(long id, CancellationToken cancellationToken)
     {
-        return await context.Notes
+        var note =  await context.Notes
             .AsNoTracking()
             .Where(n => n.Id == id)
             .Select(n => new NoteDto(n))
             .FirstOrDefaultAsync(cancellationToken);
+
+        return note ?? throw new NotFoundException();
     }
     
     public async Task<NoteDto> AddNote(NoteInput noteInput, CancellationToken cancellationToken)
@@ -49,7 +51,9 @@ public class NoteService(AppDbContext context)
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
         if (note == null)
-            return null;
+        {
+            throw new NotFoundException();
+        }
         
         context.Notes.Remove(note);
         
@@ -60,55 +64,60 @@ public class NoteService(AppDbContext context)
     
     public async Task<NoteDto?> PutNote(
         long id,
-        NotePut request,
+        NotePut notePut,
         CancellationToken cancellationToken)
     {
         var note = await context.Notes
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
-        if (note is null)
-            return null;
-
-        await EnsureCategoryExistsAsync(request.CategoryId, cancellationToken);
-
-        note.CategoryId = request.CategoryId;
-        note.Title = request.Title;
-        note.Content = request.Content;
-        note.IsPinned = request.IsPinned;
+        if (note == null)
+        {
+            throw new NotFoundException();
+        }
+        
+        await EnsureCategoryExistsAsync(notePut.CategoryId, cancellationToken);
+        
+        note.UserId = notePut.UserId;
+        if (notePut.CategoryId is not null)
+        {
+            note.CategoryId = notePut.CategoryId.Value;
+        }
+        note.Title = notePut.Title;
+        note.Content = notePut.Content;
+        note.IsPinned = notePut.IsPinned;
 
         await context.SaveChangesAsync(cancellationToken);
-
+        
         return new NoteDto(note);
     }
     
-    public async Task<NoteDto?> PatchNote(
-        long id,
-        NotePatch request,
-        CancellationToken cancellationToken)
+    public async Task<NoteDto> PatchNote(long id, NotePatch notePatch, CancellationToken cancellationToken)
     {
         var note = await context.Notes
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
         if (note is null)
-            return null;
-
-        if (request.CategoryId.HasValue)
         {
-            await EnsureCategoryExistsAsync(request.CategoryId.Value, cancellationToken);
-            note.CategoryId = request.CategoryId.Value;
+            throw new NotFoundException();
+        }
+        
+        if (notePatch.CategoryId is not null)
+        {
+            await EnsureCategoryExistsAsync(notePatch.CategoryId.Value, cancellationToken);
+            note.CategoryId = notePatch.CategoryId.Value;
         }
 
-        if (request.Title is not null)
-            note.Title = request.Title;
+        if (notePatch.Title is not null)
+            note.Title = notePatch.Title;
 
-        if (request.Content is not null)
-            note.Content = request.Content;
+        if (notePatch.Content is not null)
+            note.Content = notePatch.Content;
 
-        if (request.IsPinned.HasValue)
-            note.IsPinned = request.IsPinned.Value;
+        if (notePatch.IsPinned.HasValue)
+            note.IsPinned = notePatch.IsPinned.Value;
 
         await context.SaveChangesAsync(cancellationToken);
-
+        
         return new NoteDto(note);
     }
     
