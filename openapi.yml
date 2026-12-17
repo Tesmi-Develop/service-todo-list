@@ -424,11 +424,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Note'
-          headers:
-            Location:
-              description: /notes/<id> созданной записи
-              schema:
-                type: string
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -702,7 +697,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: reminder not found
+                message: Reminder not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -742,7 +737,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: reminder not found
+                message: Reminder not found
     delete:
       summary: 'Удалить: напоминание'
       tags:
@@ -759,7 +754,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: reminder not found
+                message: Reminder not found
   /reminders/{id}/status:
     parameters:
       - name: id
@@ -797,7 +792,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  status: invalid format
+                  status: Invalid format
         '404':
           description: нет записи
           content:
@@ -807,7 +802,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: reminder not found
+                message: Reminder not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
