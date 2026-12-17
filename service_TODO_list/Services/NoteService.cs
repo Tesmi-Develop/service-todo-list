@@ -107,7 +107,7 @@ public class NoteService(AppDbContext context)
     public async Task<NotePage> GetNotes(
         int page,
         int size,
-        string? sort,
+        string sort,
         long? userId, 
         long? categoryId,
         bool? isPinned,
@@ -168,8 +168,6 @@ public class NoteService(AppDbContext context)
 
         return new NotePage(items, page, size, total);
     }
-
-    
     
     private static IQueryable<Note> Sort(IQueryable<Note> query, string? sort)
     {
