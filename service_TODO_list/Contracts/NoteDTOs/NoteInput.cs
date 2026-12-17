@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace service_TODO_list.Contracts.CategoryDTOs;
+namespace service_TODO_list.Contracts.NoteDTOs;
 
 public record NoteInput(
     [Required]
