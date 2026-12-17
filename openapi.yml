@@ -48,11 +48,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-          headers:
-            Location:
-              description: /users/<id> созданной записи
-              schema:
-                type: string
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -64,8 +59,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  email: Invalid email format
+                  title: Field is required and must not be empty
         '409':
           description: нарушена уникальность
           content:
@@ -115,7 +110,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: User not found
   /categories:
     get:
       summary: 'Категории: страница'
@@ -174,8 +169,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  page: Invalid format
     post:
       summary: 'Создать: категория'
       tags:
@@ -193,11 +187,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Category'
-          headers:
-            Location:
-              description: /categories/<id> созданной записи
-              schema:
-                type: string
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -209,10 +198,10 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  userId: Invalid format
+                  name: Field is required and must not be empty
         '404':
-          description: нет записи
+          description: нет категории
           content:
             application/json:
               schema:
@@ -220,7 +209,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Category not found
         '409':
           description: нарушена уникальность
           content:
@@ -230,7 +219,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: A record with this value already exists
+                message: A category with this name already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -270,7 +259,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Category not found
     put:
       summary: 'Заменить: категория'
       tags:
@@ -299,8 +288,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  name: Field is required and must not be empty
         '404':
           description: нет записи
           content:
@@ -310,7 +298,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Category not found
         '409':
           description: нарушена уникальность
           content:
@@ -320,7 +308,7 @@ paths:
               example:
                 status: 409
                 error: Conflict
-                message: A record with this value already exists
+                message: A category with this name already exists
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -347,7 +335,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Category not found
   /notes:
     get:
       summary: 'Заметки: страница'
@@ -417,8 +405,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  title: Invalid format
+                  content: Field is required and must not be empty
     post:
       summary: 'Создать: заметка'
       tags:
@@ -431,7 +419,7 @@ paths:
               $ref: '#/components/schemas/NoteInput'
       responses:
         '201':
-          description: создано (отправляется событие note_created в Kafka)
+          description: создано
           content:
             application/json:
               schema:
@@ -452,8 +440,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  title: Invalid format
+                  content: Field is required and must not be empty
         '404':
           description: нет записи
           content:
@@ -463,7 +451,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Note not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -503,7 +491,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Note not found
     put:
       summary: 'Заменить: заметка'
       tags:
@@ -516,7 +504,7 @@ paths:
               $ref: '#/components/schemas/NoteInput'
       responses:
         '200':
-          description: обновлено (отправляется событие note_updated в Kafka)
+          description: обновлено
           content:
             application/json:
               schema:
@@ -532,8 +520,8 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  title: Invalid format
+                  content: Field is required and must not be empty
         '404':
           description: нет записи
           content:
@@ -543,7 +531,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Note not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -566,7 +554,7 @@ paths:
               $ref: '#/components/schemas/NotePatch'
       responses:
         '200':
-          description: обновлено (отправляется событие note_updated в Kafka)
+          description: обновлено
           content:
             application/json:
               schema:
@@ -582,8 +570,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  title: Invalid format
         '404':
           description: нет записи
           content:
@@ -593,7 +580,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Note not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -610,7 +597,7 @@ paths:
         - Note
       responses:
         '204':
-          description: удалено (отправляется событие note_deleted в Kafka)
+          description: удалено
         '404':
           description: нет записи
           content:
@@ -620,7 +607,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Note not found
   /notes/{id}/reminders:
     parameters:
       - name: id
@@ -676,7 +663,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: Reminder not found
     post:
       summary: 'Создать: напоминание'
       tags:
@@ -689,16 +676,11 @@ paths:
               $ref: '#/components/schemas/ReminderInput'
       responses:
         '201':
-          description: создано (отправляется событие reminder_scheduled в Kafka)
+          description: создано
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reminder'
-          headers:
-            Location:
-              description: /reminders/<id> созданной записи
-              schema:
-                type: string
         '400':
           description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
           content:
@@ -710,8 +692,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: invalid email format
-                  title: field is required and must not be empty
+                  remindAt: invalid format
         '404':
           description: нет записи
           content:
@@ -721,7 +702,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: reminder not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -761,7 +742,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: reminder not found
     delete:
       summary: 'Удалить: напоминание'
       tags:
@@ -778,7 +759,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: reminder not found
   /reminders/{id}/status:
     parameters:
       - name: id
@@ -800,7 +781,7 @@ paths:
               $ref: '#/components/schemas/ReminderStatusInput'
       responses:
         '200':
-          description: обновлено (отправляется событие reminder_status_changed в Kafka)
+          description: обновлено
           content:
             application/json:
               schema:
@@ -816,8 +797,7 @@ paths:
                 error: Bad Request
                 message: Check request fields
                 fields:
-                  email: некорректный формат email
-                  title: поле обязательно и не должно быть пустым
+                  status: invalid format
         '404':
           description: нет записи
           content:
@@ -827,7 +807,7 @@ paths:
               example:
                 status: 404
                 error: Not Found
-                message: Record not found
+                message: reminder not found
         '415':
           description: тело запроса не в формате application/json или невалидный медиатип
           content:
@@ -980,7 +960,7 @@ components:
           minLength: 1
           maxLength: 50
           description: название категории
-          example: Учёба
+          example: Studies
     CategoryPage:
       type: object
       required:
@@ -1027,12 +1007,12 @@ components:
           minLength: 1
           maxLength: 200
           description: заголовок заметки
-          example: Сдать курсовой проект
+          example: Submit coursework
         content:
           type: string
           minLength: 1
           description: текст заметки
-          example: Подготовить контракт API, Docker Compose и настроить Kafka.
+          example: Prepare API contract.
         isPinned:
           type: boolean
           default: false
@@ -1053,12 +1033,12 @@ components:
           minLength: 1
           maxLength: 200
           description: заголовок заметки
-          example: Сдать проект до пятницы
+          example: Submit the project by Friday
         content:
           type: string
           minLength: 1
           description: текст заметки
-          example: Обновлённый текст заметки.
+          example: Updated note text.
         isPinned:
           type: boolean
           description: закреплена ли заметка
@@ -1094,12 +1074,12 @@ components:
           minLength: 1
           maxLength: 200
           description: заголовок заметки
-          example: Сдать курсовой проект
+          example: Submit coursework
         content:
           type: string
           minLength: 1
           description: текст заметки
-          example: Подготовить контракт API, Docker Compose и настроить Kafka.
+          example: Prepare API contract.
         isPinned:
           type: boolean
           default: false
@@ -1147,12 +1127,12 @@ components:
           minLength: 1
           maxLength: 200
           description: заголовок заметки
-          example: Сдать курсовой проект
+          example: Submit the project by Friday
         content:
           type: string
           minLength: 1
           description: текст заметки
-          example: Подготовить контракт API, Docker Compose и настроить Kafka.
+          example: Prepare API contract.
         isPinned:
           type: boolean
           default: false
