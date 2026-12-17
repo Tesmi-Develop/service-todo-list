@@ -7,6 +7,8 @@ using service_TODO_list.Services;
 
 namespace service_TODO_list.Controllers;
 
+[ApiController]
+[Route("notes")]
 public sealed class NotesController(NoteService noteService): ControllerBase
 {
     [HttpGet("{id:long}")]
