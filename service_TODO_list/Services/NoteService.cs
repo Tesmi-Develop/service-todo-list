@@ -120,7 +120,7 @@ public class NoteService(AppDbContext context)
             });
         }
 
-        if (size is <= 0 or > 150)
+        if (size is <= 0 or > 100)
         {
             throw new BadFormatException(new Dictionary<string, string>
             {
