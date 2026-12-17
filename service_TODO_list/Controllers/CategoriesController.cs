@@ -79,7 +79,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         [FromRoute] long id, 
         CancellationToken cancellationToken)
     {
-        var categoryDto = await categoryService.RemoveCategory(id, cancellationToken);
+        await categoryService.RemoveCategory(id, cancellationToken);
         
         return NoContent();
     }

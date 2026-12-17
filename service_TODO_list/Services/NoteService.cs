@@ -45,7 +45,7 @@ public class NoteService(AppDbContext context)
         return new NoteDto(newNote);
     }
     
-    public async Task<NoteDto?> RemoveNote(long id, CancellationToken cancellationToken)
+    public async Task<NoteDto> RemoveNote(long id, CancellationToken cancellationToken)
     {
         var note = await context.Notes
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
