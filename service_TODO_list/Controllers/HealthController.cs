@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using service_TODO_list.Contracts;
 using service_TODO_list.Contracts.Responses;
 
 namespace service_TODO_list.Controllers;

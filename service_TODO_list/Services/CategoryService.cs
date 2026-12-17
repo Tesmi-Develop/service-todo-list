@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using service_TODO_list.Contracts.CategoryDTOs;
-using service_TODO_list.Contracts.UserDTOs;
 using service_TODO_list.Data;
 using service_TODO_list.Entities;
 using service_TODO_list.Exceptions;

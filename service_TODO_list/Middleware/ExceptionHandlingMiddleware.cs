@@ -1,4 +1,3 @@
-using service_TODO_list.Contracts;
 using service_TODO_list.Contracts.Responses;
 using service_TODO_list.Exceptions;
 

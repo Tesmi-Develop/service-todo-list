@@ -1,4 +1,3 @@
-using System.Net;
 using Confluent.Kafka;
 
 namespace service_TODO_list.Tests;

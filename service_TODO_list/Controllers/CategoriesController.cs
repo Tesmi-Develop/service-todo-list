@@ -1,9 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using service_TODO_list.Contracts;
 using service_TODO_list.Contracts.CategoryDTOs;
 using service_TODO_list.Contracts.Responses;
-using service_TODO_list.Contracts.UserDTOs;
-using service_TODO_list.Exceptions;
 using service_TODO_list.Services;
 
 namespace service_TODO_list.Controllers;

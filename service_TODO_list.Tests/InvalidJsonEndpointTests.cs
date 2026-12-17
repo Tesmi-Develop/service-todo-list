@@ -3,7 +3,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.OpenApi;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace service_TODO_list.Tests;

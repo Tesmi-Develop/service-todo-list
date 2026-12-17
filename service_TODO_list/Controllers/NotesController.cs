@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using service_TODO_list.Contracts.CategoryDTOs;
 using service_TODO_list.Contracts.NoteDTOs;
-using service_TODO_list.Contracts.NoteDTOs;
 using service_TODO_list.Contracts.Responses;
 using service_TODO_list.Services;
 

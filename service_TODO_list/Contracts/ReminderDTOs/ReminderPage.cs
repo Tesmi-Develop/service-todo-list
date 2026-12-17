@@ -1,5 +1,3 @@
-using service_TODO_list.Contracts.CategoryDTOs;
-
 namespace service_TODO_list.Contracts.ReminderDTOs;
 
 public record ReminderPage(
