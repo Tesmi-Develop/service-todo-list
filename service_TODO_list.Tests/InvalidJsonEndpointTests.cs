@@ -162,6 +162,9 @@ public sealed class InvalidJsonEndpointTests(
         return dict;
     }
 
+    private static bool HasJsonType(IOpenApiSchema schema, JsonSchemaType flag) =>
+        schema.Type.HasValue && (schema.Type.Value & flag) == flag;
+
     private static object? GetValidSampleForSchema(IOpenApiSchema propSchema)
     {
         if (propSchema.Format?.Equals("uuid", StringComparison.OrdinalIgnoreCase) == true)
@@ -171,19 +174,19 @@ public sealed class InvalidJsonEndpointTests(
             propSchema.Format?.Equals("date", StringComparison.OrdinalIgnoreCase) == true)
             return "2026-01-01T00:00:00Z";
 
-        if (propSchema.Type is JsonSchemaType.Integer)
+        if (HasJsonType(propSchema, JsonSchemaType.Integer))
             return 1;
 
-        if (propSchema.Type is JsonSchemaType.Number)
+        if (HasJsonType(propSchema, JsonSchemaType.Number))
             return 1.0;
 
-        if (propSchema.Type is JsonSchemaType.Boolean)
+        if (HasJsonType(propSchema, JsonSchemaType.Boolean))
             return true;
 
-        if (propSchema.Type is JsonSchemaType.Array)
+        if (HasJsonType(propSchema, JsonSchemaType.Array))
             return Array.Empty<object>();
 
-        if (propSchema.Type is JsonSchemaType.Object)
+        if (HasJsonType(propSchema, JsonSchemaType.Object))
             return BuildValidObjectDictionary(propSchema);
 
         return "sample";
@@ -191,16 +194,16 @@ public sealed class InvalidJsonEndpointTests(
 
     private static string? GetWrongJsonLiteralForSchema(IOpenApiSchema propSchema)
     {
-        if (propSchema.Type is JsonSchemaType.Integer or JsonSchemaType.Number)
+        if (HasJsonType(propSchema, JsonSchemaType.Integer) || HasJsonType(propSchema, JsonSchemaType.Number))
             return "\"not-a-number\"";
 
-        if (propSchema.Type is JsonSchemaType.Boolean)
+        if (HasJsonType(propSchema, JsonSchemaType.Boolean))
             return "\"not-a-boolean\"";
 
-        if (propSchema.Type is JsonSchemaType.Array)
+        if (HasJsonType(propSchema, JsonSchemaType.Array))
             return "\"not-an-array\"";
 
-        if (propSchema.Type is JsonSchemaType.Object)
+        if (HasJsonType(propSchema, JsonSchemaType.Object))
             return "\"not-an-object\"";
 
         return "12345";
