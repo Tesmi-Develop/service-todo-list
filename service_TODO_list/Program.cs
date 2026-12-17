@@ -67,6 +67,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<NoteService>();
+builder.Services.AddScoped<ReminderService>();
 
 builder.Services
     .AddOptions<KafkaSettings>()
