@@ -23,6 +23,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = false;
         options.JsonSerializerOptions.AllowTrailingCommas = false;
         options.JsonSerializerOptions.ReadCommentHandling = JsonCommentHandling.Disallow;
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     })
     .ConfigureApiBehaviorOptions(options =>
     {
