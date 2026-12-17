@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using service_TODO_list.Contracts.CategoryDTOs;
 using service_TODO_list.Contracts.NoteDTOs;
 using service_TODO_list.Data;
 using service_TODO_list.Entities;

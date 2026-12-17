@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using service_TODO_list.Contracts.CategoryDTOs;
 using service_TODO_list.Contracts.NoteDTOs;
 using service_TODO_list.Contracts.Responses;
 using service_TODO_list.Services;
@@ -69,10 +68,10 @@ public sealed class NotesController(NoteService noteService): ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> Put(
         [FromRoute] long id,
-        [FromBody] NoteInput noteInput, 
+        [FromBody] NotePut notePut, 
         CancellationToken cancellationToken)
     {
-        var noteDto = await noteService.PutNote(id, noteInput, cancellationToken);
+        var noteDto = await noteService.PutNote(id, notePut, cancellationToken);
         
         return Ok(noteDto);
     }
