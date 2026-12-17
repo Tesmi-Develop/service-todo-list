@@ -1,0 +1,1253 @@
+openapi: 3.0.3
+info:
+  title: Notes & Reminders Service API
+  version: '1.0'
+  description: REST API для сервиса заметок, категорий и напоминаний.
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Сервис жив
+      tags:
+        - Service
+      responses:
+        '200':
+          description: работает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: один или несколько сервисов недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 503
+                error: Service Unavailable
+                message: One or more services are unavailable
+                fields:
+                  postgres: Connection timeout after 5s
+  /users:
+    post:
+      summary: 'Создать: пользователь'
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  email: Invalid email format
+                  title: Field is required and must not be empty
+        '409':
+          description: нарушена уникальность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 409
+                error: Conflict
+                message: Email already exists
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: идентификатор
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Пользователь по id
+      tags:
+        - User
+      responses:
+        '200':
+          description: найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: User not found
+  /categories:
+    get:
+      summary: 'Категории: страница'
+      tags:
+        - Category
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: номер страницы с нуля
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: размер страницы
+        - name: sort
+          in: query
+          description: поле и направление, по умолчанию id,asc
+          schema:
+            type: string
+            default: id,asc
+            pattern: '^(id|name),(asc|desc)$'
+        - name: userId
+          in: query
+          description: владелец категорий
+          schema:
+            type: integer
+            format: int64
+        - name: q
+          in: query
+          description: подстрока названия, без учёта регистра
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: страница
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryPage'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  page: Invalid format
+    post:
+      summary: 'Создать: категория'
+      tags:
+        - Category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  userId: Invalid format
+                  name: Field is required and must not be empty
+        '404':
+          description: нет категории
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Category not found
+        '409':
+          description: нарушена уникальность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 409
+                error: Conflict
+                message: A category with this name already exists
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+  /categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: идентификатор
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Категория по id
+      tags:
+        - Category
+      responses:
+        '200':
+          description: найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Category not found
+    put:
+      summary: 'Заменить: категория'
+      tags:
+        - Category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  name: Field is required and must not be empty
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Category not found
+        '409':
+          description: нарушена уникальность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 409
+                error: Conflict
+                message: A category with this name already exists
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+    delete:
+      summary: 'Удалить: категория'
+      tags:
+        - Category
+      responses:
+        '204':
+          description: удалено
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Category not found
+  /notes:
+    get:
+      summary: 'Заметки: страница'
+      tags:
+        - Note
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: номер страницы с нуля
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: размер страницы
+        - name: sort
+          in: query
+          description: поле и направление, по умолчанию id,asc
+          schema:
+            type: string
+            default: id,asc
+            pattern: '^(id|title|createdAt|updatedAt),(asc|desc)$'
+        - name: userId
+          in: query
+          description: владелец заметок
+          schema:
+            type: integer
+            format: int64
+        - name: categoryId
+          in: query
+          description: фильтр по категории
+          schema:
+            type: integer
+            format: int64
+        - name: isPinned
+          in: query
+          description: фильтр по закреплённым заметкам
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          description: подстрока заголовка или текста, без учёта регистра
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: страница
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotePage'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  title: Invalid format
+                  content: Field is required and must not be empty
+    post:
+      summary: 'Создать: заметка'
+      tags:
+        - Note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '201':
+          description: создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  title: Invalid format
+                  content: Field is required and must not be empty
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Note not found
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+  /notes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: идентификатор
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Заметка по id
+      tags:
+        - Note
+      responses:
+        '200':
+          description: найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteDetail'
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Note not found
+    put:
+      summary: 'Заменить: заметка'
+      tags:
+        - Note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '200':
+          description: обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  title: Invalid format
+                  content: Field is required and must not be empty
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Note not found
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+    patch:
+      summary: 'Изменить: заметка'
+      tags:
+        - Note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotePatch'
+      responses:
+        '200':
+          description: обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  title: Invalid format
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Note not found
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+    delete:
+      summary: 'Удалить: заметка'
+      tags:
+        - Note
+      responses:
+        '204':
+          description: удалено
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Note not found
+  /notes/{id}/reminders:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: id заметки
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Напоминания заметки
+      tags:
+        - Reminder
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: номер страницы с нуля
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: размер страницы
+        - name: status
+          in: query
+          description: статус напоминания
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - SENT
+              - COMPLETED
+              - CANCELLED
+      responses:
+        '200':
+          description: страница
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderPage'
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Reminder not found
+    post:
+      summary: 'Создать: напоминание'
+      tags:
+        - Reminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderInput'
+      responses:
+        '201':
+          description: создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  remindAt: invalid format
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Reminder not found
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+  /reminders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: идентификатор
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Напоминание по id
+      tags:
+        - Reminder
+      responses:
+        '200':
+          description: найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Reminder not found
+    delete:
+      summary: 'Удалить: напоминание'
+      tags:
+        - Reminder
+      responses:
+        '204':
+          description: удалено
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Reminder not found
+  /reminders/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: идентификатор
+        schema:
+          type: integer
+          format: int64
+    patch:
+      summary: 'Изменить статус: напоминание'
+      tags:
+        - Reminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderStatusInput'
+      responses:
+        '200':
+          description: обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+        '400':
+          description: не прошла валидация полей, переданы лишние/неверные поля или битый/невалидный JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                message: Check request fields
+                fields:
+                  status: Invalid format
+        '404':
+          description: нет записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 404
+                error: Not Found
+                message: Reminder not found
+        '415':
+          description: тело запроса не в формате application/json или невалидный медиатип
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 415
+                error: Unsupported Media Type
+                message: Expected Content-Type application/json
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - status
+        - error
+        - message
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: Bad Request
+        message:
+          type: string
+          example: Check request fields
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'только для ошибок валидации: поле и описание ошибки'
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: UP
+    UserInput:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - email
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: имя пользователя
+          example: ivan_ivanov
+        email:
+          type: string
+          minLength: 3
+          maxLength: 100
+          pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+          description: электронная почта, уникальна
+          example: ivan@example.ru
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: имя пользователя
+          example: ivan_ivanov
+        email:
+          type: string
+          minLength: 3
+          maxLength: 100
+          pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+          description: электронная почта, уникальна
+          example: ivan@example.ru
+        createdAt:
+          type: string
+          format: date-time
+          description: момент создания, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:15:30.123Z'
+    UserPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          format: int64
+          example: 1
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+        - name
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: владелец категории
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: название категории
+          example: Учёба
+    Category:
+      type: object
+      required:
+        - id
+        - userId
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        userId:
+          type: integer
+          format: int64
+          description: владелец категории
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: название категории
+          example: Studies
+    CategoryPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          format: int64
+          example: 1
+    NoteInput:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+        - title
+        - content
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: владелец заметки
+          example: 1
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+          description: категория заметки
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: заголовок заметки
+          example: Submit coursework
+        content:
+          type: string
+          minLength: 1
+          description: текст заметки
+          example: Prepare API contract.
+        isPinned:
+          type: boolean
+          default: false
+          description: закреплена ли заметка
+          example: true
+    NotePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+          description: категория заметки
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: заголовок заметки
+          example: Submit the project by Friday
+        content:
+          type: string
+          minLength: 1
+          description: текст заметки
+          example: Updated note text.
+        isPinned:
+          type: boolean
+          description: закреплена ли заметка
+          example: false
+    Note:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - content
+        - isPinned
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 101
+        userId:
+          type: integer
+          format: int64
+          description: владелец заметки
+          example: 1
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+          description: категория заметки
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: заголовок заметки
+          example: Submit coursework
+        content:
+          type: string
+          minLength: 1
+          description: текст заметки
+          example: Prepare API contract.
+        isPinned:
+          type: boolean
+          default: false
+          description: закреплена ли заметка
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: момент создания, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:15:30.123Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: момент последнего обновления, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:20:00.000Z'
+    NoteDetail:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - content
+        - isPinned
+        - createdAt
+        - updatedAt
+        - reminders
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 101
+        userId:
+          type: integer
+          format: int64
+          description: владелец заметки
+          example: 1
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+          description: категория заметки
+          example: 10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: заголовок заметки
+          example: Submit the project by Friday
+        content:
+          type: string
+          minLength: 1
+          description: текст заметки
+          example: Prepare API contract.
+        isPinned:
+          type: boolean
+          default: false
+          description: закреплена ли заметка
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: момент создания, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:15:30.123Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: момент последнего обновления, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:20:00.000Z'
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+    NotePage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          format: int64
+          example: 1
+    ReminderInput:
+      type: object
+      required:
+        - remindAt
+      properties:
+        remindAt:
+          type: string
+          format: date-time
+          description: момент срабатывания напоминания, ISO-8601 с часовым поясом (в будущем)
+          example: '2026-09-25T09:00:00.000Z'
+    ReminderStatusInput:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - PENDING
+            - SENT
+            - COMPLETED
+            - CANCELLED
+          description: статус напоминания
+          example: COMPLETED
+    Reminder:
+      type: object
+      required:
+        - id
+        - noteId
+        - remindAt
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 501
+        noteId:
+          type: integer
+          format: int64
+          example: 101
+        remindAt:
+          type: string
+          format: date-time
+          description: момент срабатывания напоминания, ISO-8601 с часовым поясом (в будущем)
+          example: '2026-09-25T09:00:00.000Z'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - SENT
+            - COMPLETED
+            - CANCELLED
+          description: статус напоминания
+          example: COMPLETED
+        createdAt:
+          type: string
+          format: date-time
+          description: момент создания, ISO-8601 с часовым поясом
+          example: '2026-09-24T10:15:30.123Z'
+    ReminderPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          format: int64
+          example: 1

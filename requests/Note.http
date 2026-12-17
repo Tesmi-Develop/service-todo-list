@@ -1,0 +1,12 @@
+### POST
+POST http://localhost:5000/notes
+Content-Type: application/json; charset=utf-8
+
+{
+  "userId":1,
+  "categoryId":999999999,
+  "title":"Title",
+  "content":"Content",
+  "isPinned":false
+}
+###

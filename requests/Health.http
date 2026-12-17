@@ -1,0 +1,5 @@
+### Проверка здоровья сервиса
+GET http://localhost:5000/health
+Accept: application/json
+
+###
