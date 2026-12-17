@@ -29,4 +29,8 @@
     <ProjectReference Include="..\service_TODO_list\service_TODO_list.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Enviroment\" />
+  </ItemGroup>
+
 </Project>
