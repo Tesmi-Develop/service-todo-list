@@ -19,9 +19,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         var categoryDto = await categoryService.GetCategory(id, cancellationToken);
 
         if (categoryDto != null)
-        {
             return Ok(categoryDto);
-        }
         
         var error = new ApiErrorResponse(
             Status: StatusCodes.Status404NotFound,
@@ -79,9 +77,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         var categoryDto = await categoryService.PutCategory(id, categoryName, cancellationToken);
         
         if (categoryDto != null)
-        {
             return Ok(categoryDto);
-        }
         
         var error = new ApiErrorResponse(
             Status: StatusCodes.Status404NotFound,
@@ -101,9 +97,7 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         var categoryDto = await categoryService.RemoveCategory(id, cancellationToken);
 
         if (categoryDto != null)
-        {
             return NoContent();
-        }
         
         var error = new ApiErrorResponse(
             Status: StatusCodes.Status404NotFound,
