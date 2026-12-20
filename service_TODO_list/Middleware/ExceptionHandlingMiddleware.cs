@@ -25,31 +25,27 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
-            await WriteApiErrorAsync(context, StatusCodes.Status500InternalServerError, "Internal Server Error", "Внутренняя ошибка сервера");
+            logger.LogError(
+                ex,
+                "Unhandled exception on {Method} {Path}",
+                context.Request.Method,
+                context.Request.Path);
+            await WriteApiErrorAsync(
+                context,
+                StatusCodes.Status500InternalServerError,
+                "Internal Server Error",
+                "Внутренняя ошибка сервера");
         }
-    }
-    
-    private static Task WriteApiErrorAsync(
-        HttpContext context,
-        int status,
-        string error,
-        string message,
-        IReadOnlyDictionary<string, string[]> fields)
-    {
-        var body = new ApiErrorResponse(status, error, message, fields);
-        context.Response.StatusCode = status;
-        context.Response.ContentType = "application/json";
-        return context.Response.WriteAsJsonAsync(body, context.RequestAborted);
     }
 
     private static Task WriteApiErrorAsync(
         HttpContext context,
         int status,
         string error,
-        string message)
+        string message,
+        IReadOnlyDictionary<string, string[]>? fields = null)
     {
-        var body = new ApiErrorResponse(status, error, message);
+        var body = new ApiErrorResponse(status, error, message, fields);
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/json";
         return context.Response.WriteAsJsonAsync(body, context.RequestAborted);
