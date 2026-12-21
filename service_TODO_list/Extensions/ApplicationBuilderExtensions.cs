@@ -6,6 +6,8 @@ public static class ApplicationBuilderExtensions
 {
     public static IApplicationBuilder UseExceptionHandling(this IApplicationBuilder app)
     {
+        ArgumentNullException.ThrowIfNull(app);
+        
         app.UseMiddleware<ExceptionHandlingMiddleware>();
         
         return app;
