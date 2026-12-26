@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using service_TODO_list.Entities;
 using service_TODO_list.Messaging.Events.Attributes;
 
 namespace service_TODO_list.Messaging.Events;
@@ -6,32 +8,25 @@ namespace service_TODO_list.Messaging.Events;
 public sealed record ReminderScheduledEvent(
     Guid EventId,
     long ReminderId,
+    long NoteId,
     long UserId,
-    string Title,
     DateTime RemindAtUtc,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))]
+    ReminderStatus Status,
     string CorrelationId,
     DateTime OccurredAtUtc)
     : IntegrationEvent(typeof(ReminderScheduledEvent), EventId, "reminder", ReminderId, UserId, CorrelationId, OccurredAtUtc);
-
-[IntegrationEventType("reminder_updated")]
-public sealed record ReminderUpdatedEvent(
-    Guid EventId,
-    long ReminderId,
-    long UserId,
-    string Title,
-    DateTime RemindAtUtc,
-    string Status,
-    string CorrelationId,
-    DateTime OccurredAtUtc)
-    : IntegrationEvent(typeof(ReminderUpdatedEvent), EventId, "reminder", ReminderId, UserId, CorrelationId, OccurredAtUtc);
 
 [IntegrationEventType("reminder_status_changed")]
 public sealed record ReminderStatusChangedEvent(
     Guid EventId,
     long ReminderId,
+    long NoteId,
     long UserId,
-    string OldStatus,
-    string NewStatus,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))]
+    ReminderStatus OldStatus,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))]
+    ReminderStatus NewStatus,
     string CorrelationId,
     DateTime OccurredAtUtc)
     : IntegrationEvent(typeof(ReminderStatusChangedEvent), EventId, "reminder", ReminderId, UserId, CorrelationId, OccurredAtUtc);
@@ -40,6 +35,7 @@ public sealed record ReminderStatusChangedEvent(
 public sealed record ReminderDeletedEvent(
     Guid EventId,
     long ReminderId,
+    long NoteId,
     long UserId,
     string CorrelationId,
     DateTime OccurredAtUtc)

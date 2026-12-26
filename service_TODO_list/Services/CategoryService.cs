@@ -3,10 +3,16 @@ using service_TODO_list.Contracts.CategoryDTOs;
 using service_TODO_list.Data;
 using service_TODO_list.Entities;
 using service_TODO_list.Exceptions;
+using service_TODO_list.Messaging.Events;
+using service_TODO_list.Messaging.Kafka;
+using service_TODO_list.Utilities.Correlation;
 
 namespace service_TODO_list.Services;
 
-public class CategoryService(AppDbContext context)
+public class CategoryService(
+    AppDbContext context,
+    IEventPublisher eventPublisher,
+    ICorrelationIdProvider correlationIdProvider)
 {
     public async Task<CategoryDto> GetCategory(long id, CancellationToken cancellationToken)
     {
@@ -18,30 +24,37 @@ public class CategoryService(AppDbContext context)
 
         return category ?? throw new NotFoundException();
     }
-    
+
     public async Task<CategoryDto> AddCategory(CategoryInput categoryInput, CancellationToken cancellationToken)
     {
         var isNotUnique = await context.Categories
-            .AnyAsync(c => c.Name == categoryInput.Name, cancellationToken: cancellationToken);
+            .AnyAsync(c => c.Name == categoryInput.Name, cancellationToken);
 
         if (isNotUnique)
-        {
             throw new ConflictException("Category with that name already exists");
-        }
-        
-        var newCategory = new Category()
+
+        var newCategory = new Category
         {
             Name = categoryInput.Name,
-            UserId = categoryInput.UserId,
+            UserId = categoryInput.UserId
         };
-        
-        context.Categories.Add(newCategory);
 
+        context.Categories.Add(newCategory);
         await context.SaveChangesAsync(cancellationToken);
-        
+
+        var categoryCreated = new CategoryCreatedEvent(
+            EventId: Guid.NewGuid(),
+            CategoryId: newCategory.Id,
+            UserId: newCategory.UserId,
+            Name: newCategory.Name,
+            CorrelationId: correlationIdProvider.CorrelationId,
+            OccurredAtUtc: DateTime.UtcNow);
+
+        await eventPublisher.PublishAsync(categoryCreated, cancellationToken);
+
         return new CategoryDto(newCategory.Id, newCategory.UserId, newCategory.Name);
     }
-    
+
     public async Task<CategoryDto> RemoveCategory(long id, CancellationToken cancellationToken)
     {
         var category = await context.Categories
@@ -49,17 +62,23 @@ public class CategoryService(AppDbContext context)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (category == null)
-        {
             throw new NotFoundException();
-        }
-        
+
         context.Categories.Remove(category);
-        
         await context.SaveChangesAsync(cancellationToken);
-        
+
+        var categoryDeleted = new CategoryDeletedEvent(
+            EventId: Guid.NewGuid(),
+            CategoryId: category.Id,
+            UserId: category.UserId,
+            CorrelationId: correlationIdProvider.CorrelationId,
+            OccurredAtUtc: DateTime.UtcNow);
+
+        await eventPublisher.PublishAsync(categoryDeleted, cancellationToken);
+
         return new CategoryDto(category.Id, category.UserId, category.Name);
     }
-    
+
     public async Task<CategoryDto> PutCategory(long id, CategoryName categoryName, CancellationToken cancellationToken)
     {
         var category = await context.Categories
@@ -67,35 +86,37 @@ public class CategoryService(AppDbContext context)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (category == null)
-        {
             throw new NotFoundException();
-        }
-        
+
         var isNotUnique = await context.Categories
-            .AnyAsync(c => c.Name == categoryName.Name
-                && c.Id != id, 
-                cancellationToken: cancellationToken);
+            .AnyAsync(c => c.Name == categoryName.Name && c.Id != id, cancellationToken);
 
         if (isNotUnique)
-        {
             throw new ConflictException("Category with that name already exists");
-        }
-        
+
         category.Name = categoryName.Name;
-        
         await context.SaveChangesAsync(cancellationToken);
-        
+
+        var categoryUpdated = new CategoryUpdatedEvent(
+            EventId: Guid.NewGuid(),
+            CategoryId: category.Id,
+            UserId: category.UserId,
+            Name: category.Name,
+            CorrelationId: correlationIdProvider.CorrelationId,
+            OccurredAtUtc: DateTime.UtcNow);
+
+        await eventPublisher.PublishAsync(categoryUpdated, cancellationToken);
+
         return new CategoryDto(category.Id, category.UserId, category.Name);
     }
-    
+
     public async Task<CategoryPage> GetCategories(
         int page,
         int size,
         string? sort,
-        long? userId, 
-        string? q, 
-        CancellationToken cancellationToken 
-        )
+        long? userId,
+        string? q,
+        CancellationToken cancellationToken)
     {
         if (page < 0)
         {
@@ -112,13 +133,11 @@ public class CategoryService(AppDbContext context)
                 ["size"] = "invalid size value"
             });
         }
-        
+
         var query = context.Categories.AsNoTracking();
-        
+
         if (userId.HasValue)
-        {
             query = query.Where(c => c.UserId == userId.Value);
-        }
 
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -127,7 +146,7 @@ public class CategoryService(AppDbContext context)
         }
 
         query = Sort(query, sort);
-        
+
         var total = await query.CountAsync(cancellationToken);
 
         var items = await query
@@ -141,38 +160,32 @@ public class CategoryService(AppDbContext context)
 
     private static IQueryable<Category> Sort(IQueryable<Category> query, string? sort)
     {
-        if (!string.IsNullOrWhiteSpace(sort))
-        {
-            var parts = sort?.Split(",", StringSplitOptions.TrimEntries);
-            if (parts?.Length != 2)
-            {
-                throw new BadFormatException(new Dictionary<string, string>
-                {
-                    ["sort"] = "invalid sort value"
-                });
-            }
+        if (string.IsNullOrWhiteSpace(sort))
+            return query.OrderBy(c => c.Id);
 
-            var field = parts[0].ToLower();
-            var isDescending = parts[1].ToLower() switch
-            {
-                "desc" => true,
-                "asc" => false,
-                _ => throw new BadFormatException(new Dictionary<string, string>
-                {
-                    ["sort"] = "invalid sort value"
-                })
-            };
-
-            query = OrderBy(query, field, isDescending);
-        }
-        else
+        var parts = sort.Split(",", StringSplitOptions.TrimEntries);
+        if (parts.Length != 2)
         {
-            query = query.OrderBy(c => c.Id);
+            throw new BadFormatException(new Dictionary<string, string>
+            {
+                ["sort"] = "invalid sort value"
+            });
         }
-        
-        return query;
+
+        var field = parts[0].ToLower();
+        var isDescending = parts[1].ToLower() switch
+        {
+            "desc" => true,
+            "asc" => false,
+            _ => throw new BadFormatException(new Dictionary<string, string>
+            {
+                ["sort"] = "invalid sort value"
+            })
+        };
+
+        return OrderBy(query, field, isDescending);
     }
-    
+
     private static IOrderedQueryable<Category> OrderBy(IQueryable<Category> query, string field, bool isDescending)
     {
         return field switch

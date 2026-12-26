@@ -9,13 +9,14 @@ public sealed class NoteCreatedEventHandler(
     public Task HandleAsync(NoteCreatedEvent @event, CancellationToken cancellationToken)
     {
         logger.LogInformation(
-            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, title='{Title}', status={Status}]",
+            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, category={CategoryId}, title='{Title}', pinned={IsPinned}]",
             @event.EventType,
             @event.EventId,
             @event.NoteId,
             @event.UserId,
+            @event.CategoryId,
             @event.Title,
-            @event.Status);
+            @event.IsPinned);
 
         return Task.CompletedTask;
     }
@@ -28,32 +29,34 @@ public sealed class NoteUpdatedEventHandler(
     public Task HandleAsync(NoteUpdatedEvent @event, CancellationToken cancellationToken)
     {
         logger.LogInformation(
-            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, title='{Title}', status={Status}]",
+            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, category={CategoryId}, title='{Title}', pinned={IsPinned}]",
             @event.EventType,
             @event.EventId,
             @event.NoteId,
             @event.UserId,
+            @event.CategoryId,
             @event.Title,
-            @event.Status);
+            @event.IsPinned);
 
         return Task.CompletedTask;
     }
 }
 
-[HandlesEventType("note_status_changed")]
-public sealed class NoteStatusChangedEventHandler(
-    ILogger<NoteStatusChangedEventHandler> logger) : IIntegrationEventHandler<NoteStatusChangedEvent>
+[HandlesEventType("note_patched")]
+public sealed class NotePatchedEventHandler(
+    ILogger<NotePatchedEventHandler> logger) : IIntegrationEventHandler<NotePatchedEvent>
 {
-    public Task HandleAsync(NoteStatusChangedEvent @event, CancellationToken cancellationToken)
+    public Task HandleAsync(NotePatchedEvent @event, CancellationToken cancellationToken)
     {
         logger.LogInformation(
-            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, {OldStatus} -> {NewStatus}]",
+            "Handling {EventType} ({EventId}) for note #{NoteId} [user {UserId}, category={CategoryId}, title='{Title}', pinned={IsPinned}]",
             @event.EventType,
             @event.EventId,
             @event.NoteId,
             @event.UserId,
-            @event.OldStatus,
-            @event.NewStatus);
+            @event.CategoryId,
+            @event.Title,
+            @event.IsPinned);
 
         return Task.CompletedTask;
     }

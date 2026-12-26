@@ -4,10 +4,17 @@ using service_TODO_list.Contracts.UserDTOs;
 using service_TODO_list.Data;
 using service_TODO_list.Entities;
 using service_TODO_list.Exceptions;
+using service_TODO_list.Messaging.Events;
+using service_TODO_list.Messaging.Kafka;
+using service_TODO_list.Utilities.Correlation;
 
 namespace service_TODO_list.Services;
 
-public class UserService(AppDbContext context)
+public class UserService(
+    AppDbContext context, 
+    IEventPublisher eventPublisher,
+    ICorrelationIdProvider correlationIdProvider
+    )
 {
     public async Task<UserDto> GetUser(long id, CancellationToken cancellationToken)
     {
@@ -27,9 +34,7 @@ public class UserService(AppDbContext context)
             .AnyAsync(cancellationToken);
         
         if (emailExists)
-        {
             throw new ConflictException("Email already exists");
-        }
         
         var newUser = new User
         {
@@ -49,6 +54,16 @@ public class UserService(AppDbContext context)
         {
             throw new ConflictException("Email already exists");
         }
+
+        var integrationEvent = new UserRegisteredEvent(
+            EventId: Guid.NewGuid(),
+            UserId: newUser.Id,
+            Email: newUser.Email,
+            UserName: newUser.Username,
+            CorrelationId: correlationIdProvider.CorrelationId,
+            OccurredAtUtc: newUser.CreatedAt.UtcDateTime);
+
+        await eventPublisher.PublishAsync(integrationEvent, cancellationToken);
         
         return new UserDto(newUser.Id, newUser.Username, newUser.Email, newUser.CreatedAt);
     }

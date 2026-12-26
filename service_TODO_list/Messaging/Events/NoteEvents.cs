@@ -7,8 +7,9 @@ public sealed record NoteCreatedEvent(
     Guid EventId,
     long NoteId,
     long UserId,
+    long? CategoryId,
     string Title,
-    string Status,
+    bool IsPinned,
     string CorrelationId,
     DateTime OccurredAtUtc)
     : IntegrationEvent(typeof(NoteCreatedEvent), EventId, "note", NoteId, UserId, CorrelationId, OccurredAtUtc);
@@ -18,22 +19,24 @@ public sealed record NoteUpdatedEvent(
     Guid EventId,
     long NoteId,
     long UserId,
+    long? CategoryId,
     string Title,
-    string Status,
+    bool IsPinned,
     string CorrelationId,
     DateTime OccurredAtUtc)
     : IntegrationEvent(typeof(NoteUpdatedEvent), EventId, "note", NoteId, UserId, CorrelationId, OccurredAtUtc);
 
-[IntegrationEventType("note_status_changed")]
-public sealed record NoteStatusChangedEvent(
+[IntegrationEventType("note_patched")]
+public sealed record NotePatchedEvent(
     Guid EventId,
     long NoteId,
     long UserId,
-    string OldStatus,
-    string NewStatus,
+    long? CategoryId,
+    string? Title,
+    bool? IsPinned,
     string CorrelationId,
     DateTime OccurredAtUtc)
-    : IntegrationEvent(typeof(NoteStatusChangedEvent), EventId, "note", NoteId, UserId, CorrelationId, OccurredAtUtc);
+    : IntegrationEvent(typeof(NotePatchedEvent), EventId, "note", NoteId, UserId, CorrelationId, OccurredAtUtc);
 
 [IntegrationEventType("note_deleted")]
 public sealed record NoteDeletedEvent(

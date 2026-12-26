@@ -7,7 +7,7 @@ public sealed record UserRegisteredEvent(
     Guid EventId,
     long UserId,
     string Email,
-    string DisplayName,
+    string UserName,
     string CorrelationId,
     DateTime OccurredAtUtc)
     : IntegrationEvent(typeof(UserRegisteredEvent), EventId, "user", UserId, UserId, CorrelationId, OccurredAtUtc);

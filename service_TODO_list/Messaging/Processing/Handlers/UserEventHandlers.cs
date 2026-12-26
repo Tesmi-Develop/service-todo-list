@@ -14,7 +14,7 @@ public sealed class UserRegisteredEventHandler(
             @event.EventId,
             @event.UserId,
             @event.Email,
-            @event.DisplayName);
+            @event.UserName);
 
         return Task.CompletedTask;
     }

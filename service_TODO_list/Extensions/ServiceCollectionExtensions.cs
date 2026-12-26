@@ -8,6 +8,7 @@ using service_TODO_list.Messaging.Kafka;
 using service_TODO_list.Messaging.Processing;
 using service_TODO_list.Services;
 using service_TODO_list.Utilities;
+using service_TODO_list.Utilities.Correlation;
 
 namespace service_TODO_list.Extensions;
 
@@ -41,6 +42,15 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+    
+    public static IServiceCollection AddCorrelationId(this IServiceCollection services)
+    {
+        services.AddScoped<CorrelationIdContext>();
+        services.AddScoped<ICorrelationIdProvider>(sp =>
+            sp.GetRequiredService<CorrelationIdContext>());
+
+        return services;
+    }
 
     public static IServiceCollection AddDomainServices(this IServiceCollection services)
     {
@@ -57,6 +67,8 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration,
         System.Reflection.Assembly handlerAssembly)
     {
+        services.AddCorrelationId();
+
         services
             .AddOptions<KafkaSettings>()
             .Bind(configuration.GetSection(KafkaSettings.SectionName))
